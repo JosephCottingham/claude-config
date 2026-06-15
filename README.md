@@ -5,11 +5,16 @@ Centralized Claude Code configuration — skills, agents, MCP servers, and share
 ## Quick Start
 
 ```bash
-# From this repo (or any clone of it):
+# Link shared config into an existing project:
 ./scripts/setup.sh /path/to/your-project
+
+# Bootstrap Claude Code on a fresh EC2 instance:
+./scripts/ec2-bootstrap.sh
 ```
 
-This adds `claude-config` as a submodule at `.claude-shared` and creates symlinks for skills, agents, CLAUDE.md, and MCP config.
+`setup.sh` adds `claude-config` as a submodule at `.claude-shared` and creates symlinks for skills, agents, CLAUDE.md, and MCP config.
+
+`ec2-bootstrap.sh` installs Claude Code, configures the AWS profile for Bedrock (EC2 instance metadata credentials), and creates the `claude_setup` source file for environment variables.
 
 ## What's Included
 
@@ -17,9 +22,10 @@ This adds `claude-config` as a submodule at `.claude-shared` and creates symlink
 CLAUDE.md       Shared behavior rules (testing, typing, patterns)
 mcp.json        MCP server definitions (AWS docs, Strands, shadcn, threat-modeling)
 skills/         Reusable skills
-  project-design/   ML/data pipeline + webapp project scaffolding
-  skill-creator/    Framework for creating new skills
-  uv-monorepo/      UV workspace dependency management reference
+  project-design/     ML/data pipeline + webapp project scaffolding
+  skill-creator/      Framework for creating new skills
+  systems-thinking/   Systems dynamics analysis for debugging emergent behavior
+  uv-monorepo/        UV workspace dependency management reference
 agents/         Custom agent definitions
   aws-cloud-debugger.md   Auto-debug CDK/CloudFormation/CodeBuild failures
 ```
