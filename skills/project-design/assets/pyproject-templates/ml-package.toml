@@ -1,0 +1,24 @@
+# ML/AI processing package template
+[project]
+name = "ml-package"
+version = "0.1.0"
+description = "ML/AI processing package"
+requires-python = ">=3.12"
+dependencies = [
+    "torch>=2.0.0",
+    "transformers>=4.50.0",
+    "pillow>=10.0.0",
+    "pydantic>=2.5.0",
+    "boto3>=1.34.0",
+    "shared",
+]
+
+[tool.uv.sources]
+shared = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ml_package"]
