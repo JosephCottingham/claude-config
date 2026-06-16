@@ -7,22 +7,24 @@ project-root/
 ├── .claude/                    # Claude Code configuration
 │   ├── CLAUDE.md              # Project-specific instructions
 │   └── skills/                # Custom skills
-├── config/                     # Static configuration files
-│   ├── infra.yaml             # Infrastructure configs per environment
-│   └── *.yaml                 # Other configuration files
-├── data/                       # Static assets and artifacts
-│   ├── raw/                   # Raw data files
-│   ├── processed/             # Processed datasets
+├── config/                     # Configuration: infra, environment, repo usage
+│   ├── config.yaml            # Single config file preferred (split only when needed)
+│   └── .env                   # Environment variables (gitignored)
+├── data/                       # Raw/processed data + system runtime artifacts
+│   ├── raw/                   # Raw data files (unmodified from source)
+│   ├── processed/             # Cleaned/transformed data
 │   └── models/                # Model artifacts (local)
-├── scratch/                    # Temporary test scripts (NOT in git)
-│   └── test_*.py              # Quick test/validation scripts
-├── packages/                   # Monorepo packages
+├── packages/                   # Core library code (uv workspace packages)
 │   ├── shared/                # Shared utilities across packages
 │   ├── <ml-package>/          # ML/AI processing packages
 │   ├── <eval-package>/        # Evaluation packages
 │   ├── <data-util>/           # Data curation/preprocessing
 │   ├── <webapp>/              # Web application packages
 │   └── infra/                 # CDK infrastructure
+├── scripts/                    # Standalone scripts organized by context (tracked)
+│   └── <context>/             # e.g., scripts/data_processing/, scripts/deployment/
+├── scratch/                    # Temporary test/experimentation scripts (NOT in git)
+├── results/                    # Task output: results/<task_name>/<YYYY-MM-DD_HH-MM-SS>/
 ├── pyproject.toml             # Workspace root configuration
 ├── .gitignore                 # Git ignore patterns
 ├── .pre-commit-config.yaml    # Pre-commit hooks
@@ -142,25 +144,47 @@ webapp/
 
 ## Directory Conventions
 
-### config/
-Store environment-specific YAML configuration files:
-- `infra.yaml` - Infrastructure configs (instance types, scaling, etc.)
-- `model.yaml` - Model configurations
-- `api.yaml` - API endpoints and settings
+### packages/
+Core library code. Importable modules organized as uv workspace packages.
+- Each package has its own `pyproject.toml`, `src/`, and `tests/`
+- Code here is meant to be imported, tested, and maintained long-term
+- This is the production codebase
 
-### data/
-Store static assets and artifacts (committed or .gitignored):
-- `raw/` - Raw input data
-- `processed/` - Cleaned/processed data
-- `models/` - Model weights/artifacts (usually .gitignored)
-- `evaluation/` - Evaluation datasets and ground truth
+### scripts/
+Standalone scripts that are NOT part of any package. Organized by context in subdirectories:
+- `scripts/<context>/*.py` or `*.sh`
+- Examples: `scripts/data_processing/`, `scripts/deployment/`, `scripts/migration/`
+- These are tracked in git and maintained, but don't export importable modules
+- Use for CLI tools, automation, one-time migrations, or operational tasks that don't belong in a package
 
 ### scratch/
-Temporary test scripts (NEVER committed to git):
-- Quick validation scripts
-- One-off data exploration
-- Testing ideas before implementation
+Temporary test/experimentation scripts. NOT tracked in git.
+- One-off test or experimentation scripts that are discarded after use
+- NOT committed because they could lead to confusion in the future -- these are quick tests and experiments, not maintained code
 - Add `scratch/` to .gitignore
+- Use for: quick validation, testing ideas before implementation, data exploration during development
+
+### data/
+Raw and processed data + artifacts required for the system to run:
+- `raw/` - Raw input data (unmodified from source)
+- `processed/` - Cleaned/transformed data ready for consumption
+- `models/` - Model weights/artifacts (usually .gitignored)
+- `evaluation/` - Evaluation datasets and ground truth
+- Git tracking is configurable: small reference data may be tracked, large datasets should be .gitignored
+
+### config/
+Configuration files for infrastructure, environment, and repo usage:
+- Prefer a single `config.yaml` file (split into multiple files only when complexity demands it)
+- Also holds `.env` for environment variables (gitignored)
+- Covers: infrastructure settings, model configs, environment-specific values, repo usage settings
+- Always tracked in git (except .env)
+
+### results/
+Structured output from tasks such as evaluations, experiments, and processing runs:
+- Well-structured paths indicating the task and timestamp: `results/<task_name>/<YYYY-MM-DD_HH-MM-SS>/`
+- Examples: `results/eval_dns_classifier/2026-05-15_14-30-00/metrics.json`
+- Contains metrics, reports, artifacts, and logs from specific runs
+- Git tracking is configurable: summaries may be tracked, large outputs should be .gitignored
 
 ## Package Dependencies
 

@@ -100,24 +100,39 @@ Design the monorepo structure based on requirements. Reference `references/repo-
 ```
 project-name/
 ├── .claude/
-├── config/
-│   └── infra.yaml
-├── data/
+├── config/                # Configuration: infra, environment, repo usage
+│   ├── config.yaml       # Single config file preferred (split only when needed)
+│   └── .env              # Environment variables (gitignored)
+├── data/                  # Raw and processed data + artifacts required for the system to run
 │   ├── raw/
 │   └── processed/
 ├── frontend/              # Next.js (NOT in packages/)
 │   ├── src/
 │   └── package.json
-├── packages/
+├── packages/              # Core library code. Importable modules as uv workspace packages
 │   ├── shared/           # Common utilities
 │   ├── [ml-package]/     # ML/AI processing
 │   ├── eval/             # Evaluation (if needed)
 │   ├── data-util/        # Data preprocessing (if needed)
 │   ├── backend/          # FastAPI backend
 │   └── infra/            # CDK infrastructure
-├── scratch/
+├── scripts/               # Standalone scripts (not part of a package), organized by context
+│   └── <context>/        # e.g., scripts/data_processing/, scripts/deployment/
+├── scratch/               # Temporary test/experimentation scripts (NOT tracked in git)
+├── results/               # Structured output: results/<task_name>/<YYYY-MM-DD_HH-MM-SS>/
 └── pyproject.toml
 ```
+
+**Directory Conventions:**
+
+| Directory | Purpose | Tracked in Git? |
+|-----------|---------|-----------------|
+| `packages/` | Core library code. Importable modules organized as uv workspace packages. | Yes |
+| `scripts/` | Standalone scripts not part of any package. Organized in subdirs by context: `scripts/<context>/*.py`, `*.sh` | Yes |
+| `scratch/` | Temporary test/experimentation scripts. One-off tests and experiments -- discarded after use to avoid future confusion. | No |
+| `data/` | Raw and processed data + artifacts required for the system to run. | Configurable |
+| `config/` | Configuration: prefer single `config.yaml` (split only when needed). Also holds `.env` (gitignored). | Yes (except .env) |
+| `results/` | Output of tasks (eval runs, experiments). Well-structured paths with task name and datetime: `results/<task_name>/<YYYY-MM-DD_HH-MM-SS>/` | Configurable |
 
 **Package Selection Guidelines:**
 

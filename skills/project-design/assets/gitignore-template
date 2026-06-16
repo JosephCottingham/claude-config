@@ -82,8 +82,11 @@ infra/cdk.out/
 .env.local
 .env.*.local
 
-# Scratch directory (temporary test scripts)
+# Scratch directory (temporary test/experimentation scripts, NOT tracked)
 scratch/
+
+# Results (large outputs from eval/experiments, adjust as needed)
+results/
 
 # Data (adjust based on your needs)
 data/raw/*.jpg
