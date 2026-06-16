@@ -25,6 +25,8 @@ project-root/
 │   └── <context>/             # e.g., scripts/data_processing/, scripts/deployment/
 ├── scratch/                    # Temporary test/experimentation scripts (NOT in git)
 ├── results/                    # Task output: results/<task_name>/<YYYY-MM-DD_HH-MM-SS>/
+├── docs/
+│   └── adr/                   # Architecture Decision Records: <NNN>-<short-desc>.md
 ├── pyproject.toml             # Workspace root configuration
 ├── .gitignore                 # Git ignore patterns
 ├── .pre-commit-config.yaml    # Pre-commit hooks
@@ -185,6 +187,33 @@ Structured output from tasks such as evaluations, experiments, and processing ru
 - Examples: `results/eval_dns_classifier/2026-05-15_14-30-00/metrics.json`
 - Contains metrics, reports, artifacts, and logs from specific runs
 - Git tracking is configurable: summaries may be tracked, large outputs should be .gitignored
+
+### docs/adr/
+Architecture Decision Records. Concise documents capturing meaningful design decisions.
+- Format: `docs/adr/<NNN>-<short-desc>.md` (e.g., `001-use-zeek-conn-for-beaconing.md`)
+- Only written AFTER testing and confirming E2E working of a solution
+- The decision must be meaningful -- do not write ADRs for trivial choices
+- Always tracked in git
+
+**ADR template:**
+```markdown
+# <NNN>. <Title>
+
+**Status:** Accepted
+**Date:** YYYY-MM-DD
+
+## Context
+
+What is the problem or decision that needed to be made?
+
+## Decision
+
+What was decided and why?
+
+## Consequences
+
+What are the trade-offs or implications?
+```
 
 ## Package Dependencies
 

@@ -22,6 +22,14 @@
 - NEVER do imports WITHIN a function unless you are protecting against circular imports or have a clear engineering reason behind your decision
 - NEVER add a Co-Authored-By line or any co-author attribution in commit messages
 
+## ARCHITECTURE DECISION RECORDS (ADR)
+
+After testing and confirming E2E working of a meaningful design decision, write a concise ADR in `docs/adr/<NNN>-<short-desc>.md`. Rules:
+
+- Only write after the solution is tested and proven to work end-to-end
+- The decision must be meaningful -- do not create ADRs for trivial choices
+- Keep it concise: Context (the problem), Decision (what and why), Consequences (trade-offs)
+
 ## BUG-FIX PIPELINE (NO BUG LEFT BEHIND)
 
 For each bug we discover, we fix it completely before touching anything else:

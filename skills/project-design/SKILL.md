@@ -120,6 +120,8 @@ project-name/
 │   └── <context>/        # e.g., scripts/data_processing/, scripts/deployment/
 ├── scratch/               # Temporary test/experimentation scripts (NOT tracked in git)
 ├── results/               # Structured output: results/<task_name>/<YYYY-MM-DD_HH-MM-SS>/
+├── docs/
+│   └── adr/              # Architecture Decision Records: <NNN>-<short-desc>.md
 └── pyproject.toml
 ```
 
@@ -133,6 +135,7 @@ project-name/
 | `data/` | Raw and processed data + artifacts required for the system to run. | Configurable |
 | `config/` | Configuration: prefer single `config.yaml` (split only when needed). Also holds `.env` (gitignored). | Yes (except .env) |
 | `results/` | Output of tasks (eval runs, experiments). Well-structured paths with task name and datetime: `results/<task_name>/<YYYY-MM-DD_HH-MM-SS>/` | Configurable |
+| `docs/adr/` | Architecture Decision Records. Concise docs written only after E2E confirmation of a meaningful design decision. Format: `<NNN>-<short-desc>.md` | Yes |
 
 **Package Selection Guidelines:**
 
