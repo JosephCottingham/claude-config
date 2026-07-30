@@ -21,6 +21,7 @@
 - NEVER solve problems without first understanding existing design patterns in the codebase
 - NEVER do imports WITHIN a function unless you are protecting against circular imports or have a clear engineering reason behind your decision
 - NEVER add a Co-Authored-By line or any co-author attribution in commit messages
+- NEVER run `cdk` directly — always deploy via the infra package CLI: `uv run infra deploy <args>`
 
 ## ARCHITECTURE DECISION RECORDS (ADR)
 

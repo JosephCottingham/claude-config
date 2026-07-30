@@ -9,6 +9,7 @@ infra/
 ├── pyproject.toml             # Package dependencies
 ├── src/infra/
 │   ├── __init__.py
+│   ├── cli.py                 # Click CLI entry point
 │   ├── config.py              # Configuration loading
 │   ├── constructs/            # Reusable constructs
 │   │   ├── __init__.py
@@ -666,29 +667,87 @@ print(response.output)
 - Requiring dedicated throughput guarantees
 - Using non-standard model frameworks
 
+## CLI Entry Point
+
+The infra package exposes a Click CLI via `[project.scripts]`. All CDK operations go through this CLI — never run `cdk` directly.
+
+### cli.py Pattern
+
+```python
+"""Infrastructure CLI entry point."""
+
+import subprocess
+import sys
+from pathlib import Path
+
+import click
+
+
+INFRA_DIR = Path(__file__).parent.parent.parent
+
+
+@click.group()
+def cli() -> None:
+    """Infrastructure management CLI."""
+
+
+@cli.command()
+@click.argument("stack_name", required=False)
+@click.option("--environment", "-e", default="dev", help="Target environment")
+@click.option("--all", "deploy_all", is_flag=True, help="Deploy all stacks")
+def deploy(stack_name: str | None, environment: str, deploy_all: bool) -> None:
+    """Deploy infrastructure stacks."""
+    cmd = ["cdk", "deploy", "--context", f"environment={environment}"]
+    if deploy_all:
+        cmd.append("--all")
+    elif stack_name:
+        cmd.append(stack_name)
+    _run_cdk(cmd)
+
+
+@cli.command()
+@click.option("--environment", "-e", default="dev", help="Target environment")
+def synth(environment: str) -> None:
+    """Synthesize CloudFormation templates."""
+    _run_cdk(["cdk", "synth", "--context", f"environment={environment}"])
+
+
+@cli.command()
+@click.argument("stack_name", required=False)
+@click.option("--environment", "-e", default="dev", help="Target environment")
+@click.option("--all", "destroy_all", is_flag=True, help="Destroy all stacks")
+def destroy(stack_name: str | None, environment: str, destroy_all: bool) -> None:
+    """Destroy infrastructure stacks."""
+    cmd = ["cdk", "destroy", "--context", f"environment={environment}"]
+    if destroy_all:
+        cmd.append("--all")
+    elif stack_name:
+        cmd.append(stack_name)
+    _run_cdk(cmd)
+
+
+def _run_cdk(cmd: list[str]) -> None:
+    """Run a CDK command from the infra package directory."""
+    result = subprocess.run(cmd, cwd=INFRA_DIR)
+    sys.exit(result.returncode)
+```
+
 ## Deployment Commands
 
 ### Basic Deployment
 
 ```bash
-# Set AWS profile
-export AWS_PROFILE=your-profile
+# Deploy specific stack to dev
+uv run infra deploy my-stack -e dev
 
-# Install dependencies
-cd packages/infra
-uv sync
+# Deploy all stacks to prod
+uv run infra deploy --all -e prod
 
 # Synth (generate CloudFormation)
-uv run cdk synth
-
-# Deploy specific environment
-uv run cdk deploy --context environment=dev
-
-# Deploy all stacks
-uv run cdk deploy --all --context environment=prod
+uv run infra synth -e dev
 
 # Destroy stacks
-uv run cdk destroy --all --context environment=dev
+uv run infra destroy --all -e dev
 ```
 
 ### Configuration Management
