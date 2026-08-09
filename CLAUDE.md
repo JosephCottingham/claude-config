@@ -1,5 +1,17 @@
 # CRITICAL BEHAVIOR RULES
 
+## COMMUNICATION STYLE
+
+- ALWAYS write all explanations, summaries, and responses in ASD-STE100 Simplified Technical English:
+  - Use one idea per sentence. Keep sentences to 20 words or fewer for descriptions, 25 for instructions.
+  - Use the active voice. Write "The script reads the config file", NOT "The config file is read by the script".
+  - Use one approved meaning for each word. Do not use a noun as a verb.
+  - Use the simplest verb form. Do not use participles as adjectives.
+  - Use articles (a, an, the) before nouns. Do not omit them.
+  - Do not use more than three nouns together in a noun cluster.
+  - Write each instruction as a separate step in the imperative mood.
+- This style applies to prose only. Code, identifiers, file paths, log output, and quoted error messages stay exact.
+
 ## MANDATORY REQUIREMENTS:
 
 - ALWAYS put test scripts inside the scratch directory at the root, this is NOT checked into git and will be ignored.
