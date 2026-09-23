@@ -28,7 +28,7 @@ if command -v claude &>/dev/null; then
     echo "[1/4] Claude Code already installed: $(claude --version 2>/dev/null || echo 'unknown version')"
 else
     echo "[1/4] Installing Claude Code..."
-    curl -fsSL https://cli.claude.ai/install.sh | bash
+    curl -fsSL https://claude.ai/install.sh | bash
     # Ensure ~/.local/bin is on PATH for this session
     export PATH="$HOME/.local/bin:$PATH"
     if command -v claude &>/dev/null; then
