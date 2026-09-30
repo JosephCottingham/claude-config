@@ -26,6 +26,7 @@ skills/         Reusable skills
   skill-creator/      Framework for creating new skills
   systems-thinking/   Systems dynamics analysis for debugging emergent behavior
   uv-monorepo/        UV workspace dependency management reference
+  interview/          Architectural interview — ask ambiguity questions before building
 agents/         Custom agent definitions
   aws-cloud-debugger.md   Auto-debug CDK/CloudFormation/CodeBuild failures
 ```
