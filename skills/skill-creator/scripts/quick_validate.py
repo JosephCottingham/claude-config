@@ -8,6 +8,28 @@ import sys
 from pathlib import Path
 
 
+BLOCK_SCALAR_INDICATORS = {">", ">-", ">+", "|", "|-", "|+"}
+
+
+def extract_description(frontmatter: str) -> str | None:
+    """Return the description text, joining YAML block scalar lines when present."""
+    lines = frontmatter.splitlines()
+    for i, line in enumerate(lines):
+        match = re.match(r"description:\s*(.*)", line)
+        if not match:
+            continue
+        value = match.group(1).strip()
+        if value not in BLOCK_SCALAR_INDICATORS:
+            return value
+        block = []
+        for continuation in lines[i + 1 :]:
+            if continuation.strip() and not continuation[0].isspace():
+                break
+            block.append(continuation.strip())
+        return " ".join(part for part in block if part)
+    return None
+
+
 def validate_skill(skill_path: str | Path) -> tuple[bool, str]:
     """Basic validation of a skill"""
     skill_path = Path(skill_path)
@@ -53,9 +75,8 @@ def validate_skill(skill_path: str | Path) -> tuple[bool, str]:
             )
 
     # Extract and validate description
-    desc_match = re.search(r"description:\s*(.+)", frontmatter)
-    if desc_match:
-        description = desc_match.group(1).strip()
+    description = extract_description(frontmatter)
+    if description is not None:
         # Check for angle brackets
         if "<" in description or ">" in description:
             return False, "Description cannot contain angle brackets (< or >)"
