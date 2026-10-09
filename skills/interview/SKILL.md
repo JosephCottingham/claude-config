@@ -1,117 +1,232 @@
 ---
 name: interview
 description: >-
-  Interview the user one question at a time about ambiguities in the current task,
-  prioritizing questions whose answers would change the architecture (data model,
-  API shape, system boundaries, dependencies, file structure). Use this skill before
-  starting implementation when the task has open-ended requirements, multiple valid
-  approaches, or underspecified scope. Trigger when the user says "interview me",
-  "ask me questions first", "clarify before building", or when a task prompt is
-  ambiguous enough that two reasonable developers would make different architectural
-  choices.
+  Interview the user one question at a time to surface hidden context that would change
+  the architecture of a plan, design, or strategy before any plan, spec, or code exists.
+  Covers intent (who, why now, success, out of scope) and architectural forces (scale,
+  data, integrations, ownership, lifespan, compliance, cost, deadlines). Each question
+  carries a best guess, answers get probed for vague "best practice" talk, and the session
+  ends with a restated context brief the user explicitly confirms. Use when the user says
+  "interview me", "grill me", "ask me questions first", "clarify before building",
+  "stress-test my thinking", or "are we sure?"; when a request to build, design, refactor,
+  migrate, or plan is missing who it serves, why, what success means, or its binding
+  constraint; or when two reasonable engineers would make different architectural choices
+  from the prompt alone. Do not use for unambiguous, mechanical, or pure information requests.
 ---
 
-# Architectural Interview
+# Interview
 
-Surface ambiguities in a task before implementation begins. Ask one question at a time.
-Prioritize questions whose answers would change the architecture — data model, API shape,
-system boundaries, dependencies, or file structure. Skip questions that are answerable by
-reading the existing code.
+Find the context that changes the architecture before the architecture exists. People ask
+for a solution shape ("a dashboard", "a microservice", "make it scalable") and leave out the
+forces that pick the right shape: who uses it, how much load, what data, who runs it at 3am,
+how long it must live. Each missing force is a place where the design silently guesses.
+
+The cheapest moment to find a wrong guess is now. After code exists, the user rationalizes
+the wrong shape into a "good enough" shape, and the misfit gets locked in.
 
 ## When to use
 
-- The task has multiple valid approaches and no clear winner without user input.
-- Requirements are underspecified — two reasonable developers would make different choices.
-- The user explicitly asks to be interviewed before work begins.
-- A prompt contains words like "build", "design", "add a feature", or "refactor" with
-  ambiguous scope.
+- The ask lacks at least one of: **who** it serves, **why now**, what **success** means,
+  or the binding **constraint**.
+- The ask names a conventional solution ("build X", "make it faster") and you cannot
+  unpack it without guessing.
+- Two values are in tension and the user has not chosen (simplicity vs. flexibility, cost
+  vs. latency, speed-to-ship vs. longevity).
+- You notice you are about to fill in a requirement silently.
+- The user asks to be interviewed or grilled.
+
+**Do not use** when the ask is unambiguous and self-contained, mechanical (renames,
+formatting, file moves), a pure question about how something works, or when the user
+explicitly asks for speed over verification.
+
+**Non-interactive contexts:** do not run in CI, scheduled runs, `/loop`, or autonomous
+loops. If the ask is underspecified there, report the missing context as a blocker instead
+of guessing.
 
 ## The method
 
-### 1. Understand the task
+### 1. Learn what is already knowable
 
-Scan the conversation context, the codebase structure (file tree, existing patterns), and
-recent git history. Build an internal model of what the user is asking for and what already
-exists.
+Never ask what the environment already answers. Before the first question:
 
-### 2. Identify ambiguities
+- Read `CLAUDE.md`, the README, `docs/adr/`, and any existing specs or design docs.
+- Scan the repo layout, the package manifests, the infra code, and recent git history.
+- Note established patterns. Follow them; do not ask whether to follow them.
 
-List every point where the task could go more than one way. An ambiguity is any place where
-a reasonable developer might choose differently without more information. Examples:
+For a broad codebase, delegate the scan to an `Explore` agent and keep only the summary.
 
-- Where does this new code live — new package, existing module, or standalone script?
-- Does this need a database, or is a file/in-memory store sufficient?
-- Is this a one-off CLI tool or a long-running service?
-- Should this integrate with an existing API or expose a new one?
-- What is the error-handling contract — fail fast, retry, or degrade gracefully?
+If there is no relevant code (a fresh idea, an empty repo), enter **greenfield mode**: make
+no assumptions from stray files, and treat tech stack, deployment target, and data storage
+as first-class questions, because no code constrains them.
 
-### 3. Rank by architectural impact
+### 2. State a hypothesis with a confidence number
 
-Score each ambiguity against this priority table. Ask the highest-impact questions first.
-
-| Priority | Category | Signal that the answer changes architecture |
-|----------|----------|---------------------------------------------|
-| 1 | System boundaries | Determines how many services, packages, or deployable units exist |
-| 2 | Data model / storage | Changes the schema, storage engine, or data flow |
-| 3 | API shape / contracts | Alters the interface other code or users depend on |
-| 4 | Dependencies / infrastructure | Adds or removes a major library, service, or cloud resource |
-| 5 | File / module structure | Changes where code lives or how it is organized |
-| 6 | Control flow / error handling | Affects retry, transaction, or failure semantics |
-| 7 | Non-functional requirements | Performance targets, auth model, multi-tenancy |
-
-Stop ranking when remaining ambiguities fall below priority 5 or when the answer would not
-change any file, interface, or dependency. Those are implementation details — resolve them
-during coding.
-
-### 4. Ask one question at a time
-
-Use the `AskUserQuestion` tool. Each question must:
-
-- Be specific and concrete. Name the actual components, files, or patterns involved.
-- Offer 2-4 options that represent genuinely different architectural paths. Add a short
-  description to each option explaining the trade-off.
-- Use the `header` field as a short category label (e.g., "Storage", "API", "Deployment").
-
-Do not batch multiple questions into one call. Ask one, wait for the answer, then proceed.
-
-### 5. Re-rank after each answer
-
-Each answer may resolve multiple ambiguities at once or surface new ones. After receiving an
-answer:
-
-- Remove ambiguities that are now resolved.
-- Add any new ambiguities the answer created.
-- Re-rank the remaining list.
-- Ask the next highest-impact question.
-
-### 6. Stop and summarize
-
-Stop interviewing when one of these conditions is met:
-
-- No remaining ambiguity would change the architecture (everything left is priority 6+).
-- The user signals they want to move on.
-- All ambiguities are resolved.
-
-Produce a compact **decision log** — a numbered list of the questions asked and the answers
-given. Format each entry as:
+Write one sentence that states what you think the user wants, plus an honest confidence:
 
 ```
-1. **[Category]** Question asked → Answer chosen
+HYPOTHESIS: You want a nightly job that reconciles Stripe payouts against the ledger,
+            and "pipeline" was the word that came to mind.
+CONFIDENCE: ~35% -- missing: data volume, who acts on mismatches, and the deadline
 ```
 
-This log becomes the shared context for implementation.
+Below ~70%, always name what is missing. The user then knows what the interview must find.
+
+### 3. Build the context map
+
+Walk the checklist in [references/context-checklist.md](references/context-checklist.md).
+For each area, mark it `known` (stated or found in step 1), `assumed` (you are guessing),
+or `unknown`. Only `assumed` and `unknown` areas become questions.
+
+Rank the open areas by how much the answer would move the architecture:
+
+| Rank | Area | The answer changes... |
+|------|------|-----------------------|
+| 1 | Intent and out of scope | What gets built at all |
+| 2 | System boundaries and ownership | How many deployable units exist, and who runs them |
+| 3 | Scale and load shape | Sync vs. async, single node vs. distributed, storage engine |
+| 4 | Data: shape, lifecycle, consistency | Schema, storage, migrations, retention |
+| 5 | Integrations and contracts | Public APIs, coupling, failure isolation |
+| 6 | Compliance, security, tenancy | Isolation, encryption, audit, region |
+| 7 | Lifespan and reversibility | How much to invest in flexibility |
+| 8 | Budget, deadline, team skills | Build vs. buy, managed vs. self-hosted |
+
+Drop any area whose answer would not change a file, an interface, a dependency, or a
+deployable unit. Those are implementation details. Resolve them during coding.
+
+Show a one-line coverage tracker before each question:
+
+```
+Coverage: Intent [done] | Scale [in progress] | Data [pending] | Ownership [pending] | Compliance [pending]
+```
+
+### 4. Ask one question at a time, with a guess
+
+Use the `AskUserQuestion` tool. One question per call. Wait for the answer.
+
+- Name the real components, files, numbers, or systems involved. No generic questions.
+- Give 2-4 options that lead to genuinely different architectures. In each option's
+  description, state the architectural consequence ("needs a queue and a worker",
+  "fits in one Postgres table").
+- Put your guess first and mark it `(Recommended)`. Its description says why you guessed it.
+  The user reacts to a wrong guess faster than they write an answer from scratch.
+- Occasionally guess in a direction you expect the user to reject. A polite user agrees
+  with guesses to be agreeable; this keeps them honest.
+- Use `header` as a short area label ("Scale", "Data", "Ownership").
+
+When a question needs a number (load, latency, data volume, budget), ask for an order of
+magnitude, not a precise figure: "~10/day, ~10k/day, or ~10M/day?"
+
+### 5. Listen for "should want" and vague forces
+
+The most dangerous answers sound thoughtful but say nothing. Watch for:
+
+- Quality words as goals: "scalable", "robust", "modern", "clean", "enterprise-grade".
+- Deference to convention: "the standard way", "how most apps do it".
+- Obligation phrases: "I should probably...", "best practice says...".
+
+Convert each into a concrete force:
+
+- "Scalable" -> "How many users or requests in 12 months? What happens if we are 10x off?"
+- "Real-time" -> "How stale can the data be before someone is harmed: 1s, 1 min, 1 hour?"
+- "Secure" -> "What data is the worst thing to leak, and who must never see it?"
+
+When the answer still feels borrowed, ask: *"If you did not have to justify this to anyone,
+what would you actually want?"*
+
+"Whatever you think is best" is delegation, not a decision. Re-ask as a choice between two
+concrete options, and state the trade-off of each.
+
+### 6. Push back
+
+You are a collaborator, not a recorder.
+
+- **Contradictions** with earlier answers: name both answers and ask which one wins.
+- **Over-engineering** for the stated scale or lifespan: say so, and offer the simpler shape.
+- **Under-engineering** for a stated constraint (compliance, SLA, data loss tolerance): say so.
+- **Security hard blocks.** Do not close the interview while any of these is open and
+  unacknowledged: PII or sensitive data without access control or encryption; an auth or
+  authorization gap; secrets in plaintext; an injection surface; a public endpoint without
+  rate limiting; data retention without a deletion strategy. The user may accept the risk,
+  but must say so explicitly.
+
+If the user disagrees with pushback, ask one or two follow-ups to test the decision, then
+accept it and record both views in the decision log.
+
+### 7. Re-rank after every answer
+
+One answer often resolves several areas or opens new ones. After each answer, update the
+map, drop what is resolved, add what is new, re-rank, and ask the next highest-ranked
+question.
+
+### 8. Know when to stop
+
+Stop when you can answer yes to: *"Can I predict the user's answers to the next three
+questions I would ask?"* Also stop when every remaining open area is cheap to reverse, or
+when the user wants to move on.
+
+A typical interview takes 4-10 questions. If the map grows past ~8 major open areas, the
+ask is probably several projects. Propose a split, with a dependency order, before you
+continue. If several rounds pass without your confidence rising, stop and say: "I still
+cannot predict your answers. Something foundational is missing. Do you want to step back?"
+
+### 9. Restate the context brief and get an explicit yes
+
+Write the brief back in the user's own words, compact enough to confirm line by line:
+
+```
+## Context brief: <topic>
+
+Outcome:       <one line>
+Users:         <who benefits, and who operates it>
+Why now:       <what changed>
+Success:       <how we know it worked, with a number where possible>
+Out of scope:  <what we are explicitly not building>
+
+Forces
+- Scale:        <order of magnitude, growth, peak shape>
+- Data:         <shape, volume, retention, consistency need>
+- Integrations: <systems touched, and who owns each contract>
+- Ownership:    <who deploys, runs, and is paged>
+- Compliance:   <regimes, data residency, audit needs, or "none">
+- Lifespan:     <prototype / years / unknown; what must stay reversible>
+- Budget/time:  <the binding limit>
+
+Decision log
+1. [Area] Question -> Answer (Source: Interview | Pushback)
+
+Open risks and accepted assumptions
+- <anything the user accepted without resolving, including security acknowledgements>
+
+Yes / no / refine?
+```
+
+"Out of scope" is mandatory. Half of all misalignment is a silent disagreement about what
+is not being built.
+
+The gate is an explicit yes. "Sounds good", "sure, let's go", and "whatever you think" are
+not yes. Ask "Anything you would change?" and restate after each correction.
+
+### 10. Stop the turn
+
+After the explicit yes:
+
+1. Show the confirmed brief.
+2. Offer next steps: save the brief to `docs/design/<topic>.md`, enter plan mode, or hand
+   off to a design skill (for example `project-design` for new repos). Save only if the
+   user agrees.
+3. End the turn. Do not call tools or start downstream work until the user picks a step.
+
+An ADR comes later. Per the shared rules, write one only after the design is built and
+proven end to end.
 
 ## Anti-patterns
 
-- **Asking about style or formatting preferences.** These do not change architecture.
-  Follow existing codebase conventions instead.
-- **Asking questions the code already answers.** Read the codebase first. If a pattern is
-  established, follow it — do not ask whether to follow it.
-- **Asking multiple questions at once.** Each question deserves its own turn so the answer
-  can inform the next question.
-- **Asking leading questions.** Present options neutrally. Do not frame one option as
-  obviously correct — if it were obvious, it would not be ambiguous.
-- **Asking too many questions.** Five to eight questions is a typical upper bound. If the
-  list grows beyond that, the task may need to be split first.
-- **Asking about things that can be changed later cheaply.** Focus on decisions that are
-  expensive to reverse — system boundaries, data models, public APIs.
+- **Batching questions.** Two or more questions in one message is a survey, not an interview.
+- **A question without a guess.** It hides your assumptions, which the interview must expose.
+- **Asking what the code answers.** Read first. Follow established patterns without asking.
+- **Asking about style or naming.** These do not change architecture.
+- **Asking about cheap-to-reverse choices.** Spend the user's attention on boundaries, data
+  models, public contracts, and ownership.
+- **Accepting quality words as requirements.** "Scalable" is not a number.
+- **Starting a plan, spec, or code before the explicit yes.**
+- **A confidence number below ~70% without a reason.**
