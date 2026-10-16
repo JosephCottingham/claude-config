@@ -264,6 +264,21 @@ npx shadcn@latest add form
 npx shadcn@latest add dropdown-menu
 ```
 
+### Per-project UI setup
+
+The shared config gives Claude the `shadcn` and `b2b-ui` skills and the `ui-reviewer` agent. Set up these items in each app repo:
+
+- **Primitive layer:** set the primitive library (Radix or Base UI) in `components.json`, so `init` and `add` do not mix the two.
+- **Theme tokens:** set the colors, radius and fonts once (for example with tweakcn), then commit them. Add success and warning tokens if the app needs them.
+- **Private registry:** put shared app components (cards, alerts, table cells) in a private shadcn registry. List it under `registries` in each app's `components.json`.
+- **Formatting:** keep one `format.ts` helper for currency, percent and dates, built on `Intl`.
+- **Tables:** use TanStack Table with the shadcn `Table`. Copy the tablecn patterns for filters, URL state and the selection action bar.
+- **Charts:** `npx shadcn@latest add chart` (Recharts).
+- **Lint:** `eslint-plugin-better-tailwindcss` to reject arbitrary values and classes outside the theme.
+- **Accessibility in CI:** `@axe-core/playwright` on the main pages.
+
+In a monorepo, run shadcn commands with `-c packages/<app>`.
+
 ## Backend Setup (FastAPI)
 
 ### Package Structure

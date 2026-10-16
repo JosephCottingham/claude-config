@@ -20,15 +20,18 @@ Centralized Claude Code configuration — skills, agents, MCP servers, and share
 
 ```
 CLAUDE.md       Shared behavior rules (testing, typing, patterns)
-mcp.json        MCP server definitions (AWS docs, Strands, shadcn, threat-modeling)
+mcp.json        MCP server definitions (AWS docs, Strands, shadcn, chrome-devtools, threat-modeling, ASH)
 skills/         Reusable skills
   project-design/     ML/data pipeline + webapp project scaffolding
   skill-creator/      Framework for creating new skills
   systems-thinking/   Systems dynamics analysis for debugging emergent behavior
   uv-monorepo/        UV workspace dependency management reference
   interview/          Interview the user for context that changes architecture before planning
+  b2b-ui/             Rules and page patterns for dense, calm B2B application UI
+  shadcn/             Official shadcn/ui skill, copied at a pinned commit (see UPSTREAM.md)
 agents/         Custom agent definitions
   aws-cloud-debugger.md   Auto-debug CDK/CloudFormation/CodeBuild failures
+  ui-reviewer.md          Read-only UI review of a running app with chrome-devtools MCP
 ```
 
 ## How It Works
@@ -67,8 +70,12 @@ Current servers:
 - **strands-agents** — Strands Agents SDK documentation
 - **aws-docs** — AWS service documentation search
 - **aws-iac-docs** — CDK/CloudFormation documentation and validation
-- **shadcn** — shadcn/ui component registry (expects `packages/frontend` layout)
+- **shadcn** — shadcn/ui component registry. Runs from the repo root, so it serves every app in a monorepo. It does not see private registries that only an app's `components.json` lists; use `npx shadcn@4.22.0 search -c packages/<app>` for those.
+- **chrome-devtools-mcp** — Chrome automation for the `ui-reviewer` agent (screenshots, Lighthouse, console)
+- **ash-security** — AWS Automated Security Helper scans
 - **threat-modeling-mcp-server** — Structured threat modeling workflow
+
+Versions are pinned. To update one, change the version in `mcp.json` and test the server in one project first.
 
 ## Adding a New Skill
 
