@@ -15,6 +15,10 @@ description: >
 
 Build a new PowerPoint deck by starting from an existing branded template in `templates/powerpoint/` (symlinked to `.claude/templates/powerpoint/` in a consuming project) and populating its existing slide layouts. Never build a deck from a blank `Presentation()` when a suitable template exists. The value of these templates is the theme, master, and named layouts; throwing that away and building generic slides defeats the purpose.
 
+## Decks in a Document Source Directory
+
+If the deck belongs to a piece of work with a document source directory (a directory with a `doc.yaml`, see the `documents` skill), do not write a one-off python-pptx script. Add a `pptx` target, write `src/deck.yaml`, and run `doc.py build`. The engine (`skills/documents/scripts/doclib/slides.py`) enforces the hard rules below, fills the numbers from the shared facts, and rebuilds the same deck on every run. Read `skills/documents/references/presentation.md` for the `deck.yaml` format. The manual workflow below stays for one-off decks.
+
 ## Hard Rules
 
 1. **Apply the writing-style skill** for any prose that goes on a slide (titles, body text, speaker notes): no banned AI-tell words, no em dashes, concrete claims over vague ones.

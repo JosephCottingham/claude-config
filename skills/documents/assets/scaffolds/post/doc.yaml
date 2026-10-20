@@ -1,0 +1,17 @@
+title: "__TITLE__"
+authors: ["__AUTHOR__"]
+date: __DATE__
+steps:
+  - uv run python {doc}/build/facts.py
+  # - uv run python {doc}/build/figures.py   # enable when you add a figure (needs matplotlib)
+targets:
+  blog:
+    engine: markdown
+    source: src/blog.md
+    style: writing-style
+    limits: {words: [100, 2400]}
+  linkedin:
+    engine: text
+    source: src/linkedin.md
+    style: writing-style
+    limits: {words: [80, 200]}

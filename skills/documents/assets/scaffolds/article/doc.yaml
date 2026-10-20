@@ -1,0 +1,12 @@
+title: "__TITLE__"
+authors: ["__AUTHOR__"]
+date: __DATE__
+steps:
+  - uv run python {doc}/build/facts.py
+  # - uv run python {doc}/build/figures.py   # enable when you add a figure (needs matplotlib)
+targets:
+  article:
+    engine: pandoc
+    source: src/article.md
+    outputs: [pdf, docx, md]
+    style: writing-style

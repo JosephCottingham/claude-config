@@ -111,3 +111,6 @@ Thumbs.db
 *.tmp
 *.bak
 *.swp
+
+# Document build work files (documents skill)
+docs/**/.cache/

@@ -26,7 +26,10 @@ project-root/
 ├── scratch/                    # Temporary test/experimentation scripts (NOT in git)
 ├── results/                    # Task output: results/<task_name>/<YYYY-MM-DD_HH-MM-SS>/
 ├── docs/
-│   └── adr/                   # Architecture Decision Records: <NNN>-<short-desc>.md
+│   ├── adr/                   # Architecture Decision Records: <NNN>-<short-desc>.md
+│   ├── documents/<slug>/      # Document source directories (documents skill): doc.yaml, src/, assets/, build/, out/
+│   ├── research/<project>/    # Research projects: the same layout, plus working notes
+│   └── assets/                # Repo-level assets that several documents use (with SOURCES.yaml)
 ├── pyproject.toml             # Workspace root configuration
 ├── .gitignore                 # Git ignore patterns
 ├── .pre-commit-config.yaml    # Pre-commit hooks
@@ -187,6 +190,9 @@ Structured output from tasks such as evaluations, experiments, and processing ru
 - Examples: `results/eval_dns_classifier/2026-05-15_14-30-00/metrics.json`
 - Contains metrics, reports, artifacts, and logs from specific runs
 - Git tracking is configurable: summaries may be tracked, large outputs should be .gitignored
+
+### docs/documents/, docs/research/, docs/assets/
+Document source directories, built with the `documents` skill (`doc.py`). Each holds `doc.yaml`, `src/`, `assets/` (with `SOURCES.yaml` provenance), `build/` (facts, figures, checks), and the tracked outputs in `out/`. `docs/assets/` holds assets that no single document owns. The ignored work files are in `.cache/`. Never keep document build code in `scratch/`.
 
 ### docs/adr/
 Architecture Decision Records. Concise documents capturing meaningful design decisions.

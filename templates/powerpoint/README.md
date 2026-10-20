@@ -30,6 +30,10 @@ to populate one. In a consuming project this directory is symlinked to
   reference when matching content to a layout)
 - **Recommended use case:** AWS-branded conference talks, internal tech
   talks, or any deck that should read as an AWS Summit session.
+- **Text levels:** in the body placeholders, level 0 is lead text without a
+  bullet (18 pt), and the bullets start at level 1. Nest a bullet list under a
+  lead line. `doc.py layouts aws-summit-speaker-template.pptx` lists the
+  placeholder indices of each layout.
 
 ## Adding a New Template
 

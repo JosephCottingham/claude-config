@@ -21,6 +21,7 @@
 - ALWAYS analyze existing patterns before implementing solutions
 - ALWAYS follow established codebase conventions and architecture
 - ALWAYS prefer simple solutions based on established patterns
+- ALWAYS create documents (papers, white papers, overviews, reports, decks, blog and LinkedIn posts) with the `documents` skill: one source directory with a `doc.yaml`, built and checked with `doc.py`. NEVER keep document build code (facts, figures, checks) in `scratch/`.
 - ALWAYS create tests that follow the src code directory structure and file names, but prefix with test\_ for Python files and use a .test.ts suffix for TypeScript files. THE TESTS HAVE THEIR OWN DIRECTORY.
 
 ## NEVER DO THESE THINGS:

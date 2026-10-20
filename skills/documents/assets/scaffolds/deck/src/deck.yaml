@@ -1,0 +1,22 @@
+# Each slide names a layout of the template; run `doc.py layouts <template>` to list them.
+# Fill placeholders by idx. In the AWS Summit template, body level 0 is lead text and the
+# bullets are level 1, so nest the bullet list under a lead line.
+slides:
+  - layout: "Session Title - 1"
+    fill:
+      0: "__TITLE__"
+      10: "__DATE__"
+      12: "__AUTHOR__"
+  - layout: "Agenda"
+    fill:
+      0: "Agenda"
+      12: ["Context", "Results", "Next steps"]
+  - layout: "Title and Bulleted Content"
+    fill:
+      0: "Results"
+      12:
+        - "The example value is {{fact:example.value}}."
+        - ["First supporting point", "Second supporting point"]
+    notes: "Say where the number comes from."
+  - layout: "6_Thank you"
+    fill: {0: "Thank you"}

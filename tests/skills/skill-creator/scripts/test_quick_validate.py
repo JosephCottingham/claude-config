@@ -45,6 +45,6 @@ def test_single_line_description_with_brackets_is_invalid(tmp_path: Path) -> Non
     assert not validate_skill(skill)[0]
 
 
-@pytest.mark.parametrize("name", ["interview", "systems-thinking", "uv-monorepo", "project-design"])
+@pytest.mark.parametrize("name", ["interview", "systems-thinking", "uv-monorepo", "project-design", "documents"])
 def test_repo_skills_are_valid(name: str) -> None:
     assert validate_skill(ROOT / "skills" / name) == (True, "Skill is valid!")

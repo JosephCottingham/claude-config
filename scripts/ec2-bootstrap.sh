@@ -2,7 +2,8 @@
 set -euo pipefail
 
 # Bootstrap Claude Code on a fresh EC2 instance.
-# Installs the CLI, configures AWS profile for Bedrock, and sets shell env.
+# Installs the CLI, configures AWS profile for Bedrock, sets shell env, and installs the
+# document tools (Tectonic, poppler-utils, LibreOffice) for the documents skill.
 #
 # Prerequisites:
 #   - EC2 instance with IAM role granting bedrock:InvokeModel* permissions
@@ -25,9 +26,9 @@ echo ""
 
 # Step 1: Install Claude Code (native method)
 if command -v claude &>/dev/null; then
-    echo "[1/4] Claude Code already installed: $(claude --version 2>/dev/null || echo 'unknown version')"
+    echo "[1/5] Claude Code already installed: $(claude --version 2>/dev/null || echo 'unknown version')"
 else
-    echo "[1/4] Installing Claude Code..."
+    echo "[1/5] Installing Claude Code..."
     curl -fsSL https://claude.ai/install.sh | bash
     # Ensure ~/.local/bin is on PATH for this session
     export PATH="$HOME/.local/bin:$PATH"
@@ -40,7 +41,7 @@ else
 fi
 
 # Step 2: Configure AWS profile for EC2 instance metadata credentials
-echo "[2/4] Configuring AWS profile '$PROFILE_NAME' for EC2 instance metadata..."
+echo "[2/5] Configuring AWS profile '$PROFILE_NAME' for EC2 instance metadata..."
 mkdir -p "$(dirname "$AWS_CONFIG")"
 
 if grep -q "\[profile $PROFILE_NAME\]" "$AWS_CONFIG" 2>/dev/null; then
@@ -57,7 +58,7 @@ EOF
 fi
 
 # Step 3: Create the claude_setup source file
-echo "[3/4] Writing $SETUP_FILE..."
+echo "[3/5] Writing $SETUP_FILE..."
 cat > "$SETUP_FILE" <<EOF
 #!/bin/bash
 # Claude Code AWS Bedrock Setup
@@ -95,7 +96,7 @@ if ! grep -q '.local/bin' "$SHELL_RC" 2>/dev/null; then
 fi
 
 if [ "$NEEDS_UPDATE" = true ]; then
-    echo "[4/4] Updating $SHELL_RC..."
+    echo "[4/5] Updating $SHELL_RC..."
     {
         echo ""
         echo "# Claude Code"
@@ -104,7 +105,24 @@ if [ "$NEEDS_UPDATE" = true ]; then
     } >> "$SHELL_RC"
     echo "      Added PATH and claude_setup alias."
 else
-    echo "[4/4] Shell profile already configured."
+    echo "[4/5] Shell profile already configured."
+fi
+
+# Step 5: Document tools for the documents skill (LaTeX, PDF text and images, DOCX and PPTX rendering)
+if command -v tectonic &>/dev/null || [ -x "$HOME/.local/bin/tectonic" ]; then
+    echo "[5/5] Tectonic already installed."
+else
+    echo "[5/5] Installing Tectonic to ~/.local/bin..."
+    mkdir -p "$HOME/.local/bin"
+    (cd "$HOME/.local/bin" && curl --proto '=https' --tlsv1.2 -fsSL https://drop-sh.fullyjustified.net | sh)
+fi
+if command -v pdftoppm &>/dev/null && command -v soffice &>/dev/null; then
+    echo "      poppler-utils and LibreOffice already installed."
+elif command -v apt-get &>/dev/null; then
+    echo "      Installing poppler-utils and headless LibreOffice (Impress, Writer)..."
+    sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends poppler-utils libreoffice-impress libreoffice-writer
+else
+    echo "      WARNING: install poppler-utils and LibreOffice manually for doc.py qa."
 fi
 
 echo ""

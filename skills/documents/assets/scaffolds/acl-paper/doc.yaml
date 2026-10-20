@@ -1,0 +1,14 @@
+title: "__TITLE__"
+authors: ["__AUTHOR__"]
+date: __DATE__
+steps:
+  - uv run python {doc}/build/facts.py
+  # - uv run python {doc}/build/figures.py   # enable when you add a figure (needs matplotlib)
+targets:
+  paper:
+    engine: latex
+    source: src/paper/main.tex
+    template: acl
+    body_pages: {max: 8, end_marker: "Limitations"}
+    forbidden: []   # add the repo name and internal identifiers for the anonymous copy
+    style: {base: writing-style, allow: [numeric-range-dash]}

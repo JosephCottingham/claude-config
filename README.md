@@ -36,11 +36,14 @@ skills/         Reusable skills
   linkedin-reviewer/  Score LinkedIn drafts against a rubric aligned with linkedin-writer
   fact-check/         Verify statistics in a post by fetching and checking cited source URLs
   pptx-builder/       Build a PowerPoint deck from a templates/powerpoint/ theme using python-pptx
+  documents/          Build and check papers, white papers, reports, decks, and posts from one source directory (doc.py)
 agents/         Custom agent definitions
   aws-cloud-debugger.md   Auto-debug CDK/CloudFormation/CodeBuild failures
   ui-reviewer.md          Read-only UI review of a running app with chrome-devtools MCP
 templates/      Reusable document templates
   powerpoint/         Branded .pptx theme decks (see templates/powerpoint/README.md for the manifest)
+  latex/              LaTeX venue templates, for example latex/acl/ (see each README.md)
+  pandoc/             header.tex and reference.docx for the pandoc PDF and DOCX outputs
 ```
 
 ## How It Works
