@@ -47,6 +47,7 @@ slides:
 Read `templates/powerpoint/README.md` and pick the template that fits the audience. Notes for the AWS Summit template (`aws-summit-speaker-template.pptx`):
 
 - Body text level 0 is lead text without a bullet; the bullets are level 1. Nest the bullet list under a lead line.
+- A title fits about 30 characters on one line. On `Title and image` and on table slides the content starts close under the title, so a longer title runs into the figure or the table. Keep those titles to one line, and put the detail in the notes.
 - Useful layouts: `Session Title - 1` (title, idx 0; label, idx 10; speaker, idx 12 and 13), `Agenda`, `1_Section divider`, `Title and Bulleted Content` (body idx 12), `Title and image` (picture idx 12), `Title, content, and image`, `Title and 2 column`, `Title and 3 points`, `Quote_Mono`, `Title only`, `6_Thank you`.
 - A deck from this template is several MB, because the layouts carry their media.
 

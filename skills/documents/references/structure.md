@@ -77,6 +77,8 @@ targets:
 
 The `md` output of the pandoc engine rewrites the image paths for `out/`, so it reads on GitHub.
 
+For a pandoc target with DOCX output, write a single italic letter as `*k*`, not `$k$`: pandoc writes math as Word math, and some viewers (LibreOffice) do not show it. Keep `$...$` for real formulas.
+
 ## Paths in sources
 
 Write paths relative to the source dir root: `assets/figures/frontier.pdf`, `uses/architecture.png`. Each target builds in `.cache/<target>/`, which mirrors the root (a rendered copy of `src/`, a link to `assets/`, and links under `uses/`), so the same path works in every engine. LaTeX may omit the extension (`\includegraphics{assets/figures/frontier}`).
