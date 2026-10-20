@@ -49,8 +49,13 @@ def apply() -> None:
 
 
 def figure_dir(script: str) -> Path:
-    """<source dir>/assets/figures for a script in <source dir>/build/."""
-    path = Path(script).resolve().parents[1] / "assets" / "figures"
+    """The figures folder of the asset owner of a script in <owner>/build/.
+
+    For a source directory that is <source dir>/assets/figures. The repo library docs/assets/
+    has the same layout as a document's assets/ folder, so there it is docs/assets/figures.
+    """
+    owner = Path(script).resolve().parents[1]
+    path = (owner if owner.name == "assets" else owner / "assets") / "figures"
     path.mkdir(parents=True, exist_ok=True)
     return path
 
