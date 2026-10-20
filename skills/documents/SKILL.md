@@ -48,7 +48,7 @@ Run from the repo root. In a consuming repo the script is at `.claude/skills/doc
 | Command | What it does |
 |---|---|
 | `uv run <doc.py> new <kind> <dir> --title "..."` | Create a source directory. Kinds: `article`, `acl-paper`, `deck`, `post`, `research-project`. |
-| `uv run <doc.py> build <dir> [--target t] [--skip-steps]` | Run the `steps`, fill the placeholders, and write the outputs and `out/BUILD.json`. |
+| `uv run <doc.py> build <dir> [--target t] [--skip-steps] [--force]` | Run the `steps`, fill the placeholders, and write the outputs and `out/BUILD.json`. A target whose inputs did not change is skipped, because PDF, DOCX, and PPTX files embed a build time and would change in git on every rebuild; `--force` rebuilds it. |
 | `uv run <doc.py> check <dir> [--target t]` | Check facts, placeholders, assets, provenance, images, citations, forbidden strings, page limits, style, word limits, stale outputs, and the `checks` commands. |
 | `uv run <doc.py> qa <dir> [--target t]` | Write page and slide images to `.cache/qa/<target>/`. Read each image. |
 | `uv run <doc.py> asset add <dir> <file> --kind screenshot --source "..." [--tool ...] [--note ...] [--repo]` | Copy a screenshot or external file and record its provenance. |

@@ -129,7 +129,16 @@ def cmd_build(args: argparse.Namespace) -> int:
     stamps = json.loads(stamp_path.read_text()) if stamp_path.exists() else {}
     for target in selected(manifest, args.target):
         build = prepare(manifest, target, facts)
-        stamps[target.name] = input_digest(manifest, target, build)
+        digest = input_digest(manifest, target, build)
+        outputs = expected_outputs(manifest, target)
+        if (
+            not args.force
+            and stamps.get(target.name) == digest
+            and all(p.exists() for p in outputs)
+        ):
+            print(f"{target.name}: up to date")
+            continue
+        stamps[target.name] = digest
         for path in ENGINES[target.engine](manifest, target, build):
             print(path)
     manifest.out_dir.mkdir(exist_ok=True)
@@ -257,6 +266,11 @@ def main() -> int:
         if name == "build":
             p.add_argument(
                 "--skip-steps", action="store_true", help="reuse build/facts.json and the figures"
+            )
+            p.add_argument(
+                "--force",
+                action="store_true",
+                help="rebuild a target even if its inputs did not change",
             )
         p.set_defaults(func=func)
     p = sub.add_parser("new", help="create a source directory from a scaffold")

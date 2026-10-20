@@ -157,3 +157,14 @@ def test_check_fails_when_gitignore_hides_the_build_code(repo: Path) -> None:
     (repo / ".gitignore").write_text("build/\n!docs/**/build/\n__pycache__/\n")
     result = run_doc(repo, "check", DOC, "--target", "linkedin")
     assert result.returncode == 0, result.stdout
+
+
+def test_an_unchanged_target_is_not_rebuilt(repo: Path) -> None:
+    assert run_doc(repo, "build", DOC, "--target", "report").returncode == 0
+    pdf = repo / DOC / "out" / "report.pdf"
+    before = pdf.read_bytes()
+    result = run_doc(repo, "build", DOC, "--target", "report")
+    assert "report: up to date" in result.stdout
+    assert pdf.read_bytes() == before
+    result = run_doc(repo, "build", DOC, "--target", "report", "--force")
+    assert "out/report.pdf" in result.stdout
