@@ -60,7 +60,7 @@ targets:
     source: src/...                      # relative to the source dir
     outputs: [pdf, docx, md]             # pandoc only; the other engines have one output
     template: acl | aws-summit-speaker-template.pptx   # required for latex and pptx
-    style: writing-style                 # or {base: writing-style, allow: [numeric-range-dash]}
+    style: writing-style                 # or {base: writing-style, allow: [range-dash]}
     limits: {words: [80, 200]}           # optional word limits on the prose
     body_pages: {max: 8, end_marker: "Limitations"}    # latex and pandoc PDF
     forbidden: ["repo-name", "ADR "]     # strings that must not appear in any output

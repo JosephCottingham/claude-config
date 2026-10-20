@@ -23,6 +23,20 @@ CITE = re.compile(r"\\cite[pt]?\*?(?:\[[^\]]*\])*\{([^}]+)\}")
 BIB_KEY = re.compile(r"@\w+\s*\{\s*([^,\s]+)\s*,")
 FRONT_MATTER = re.compile(r"\A---\n.*?\n---\n", re.DOTALL)
 TEX_COMMENT = re.compile(r"(?<!\\)%.*$", re.MULTILINE)
+TEX_DATA_ENVS = (
+    "tabular",
+    "tabular*",
+    "algorithmic",
+    "equation",
+    "equation*",
+    "align",
+    "align*",
+    "thebibliography",
+)
+TEX_REF_COMMANDS = re.compile(
+    r"\\(cite[pt]?|ref|label|includegraphics|bibliography|bibliographystyle|url|setlength|usepackage)"
+    r"\*?(\[[^\]]*\])*\{[^}]*\}"
+)
 
 
 @dataclass(frozen=True)
@@ -137,7 +151,31 @@ def pdf_pages(pdf: Path) -> list[str]:
     text = subprocess.run(
         [tool("pdftotext"), "-layout", str(pdf), "-"], capture_output=True, text=True, check=True
     ).stdout
-    return text.split("\f")
+    pages = text.split("\f")
+    if pages and not pages[-1].strip():
+        pages.pop()
+    return pages
+
+
+def body_end_page(pages: list[str], marker: str) -> int:
+    """The page of the first heading `marker`, alone in its line or column; else the last page."""
+    pattern = re.compile(rf"(^|\s{{2,}}){re.escape(marker)}(\s{{2,}}|\s*$)", re.MULTILINE)
+    return next(
+        (i + 1 for i, page in enumerate(pages) if marker and pattern.search(page)), len(pages)
+    )
+
+
+def latex_prose(text: str) -> str:
+    """The prose of a LaTeX source: no comments, tables, math, algorithms, or bibliography."""
+    text = strip_comments(text, ".tex").split("\\begin{document}", 1)[-1]
+    for env in TEX_DATA_ENVS:
+        name = re.escape(env)
+        text = re.sub(rf"\\begin\{{{name}\}}.*?\\end\{{{name}\}}", " ", text, flags=re.DOTALL)
+    text = re.sub(r"\$[^$]*\$", " ", text)
+    text = TEX_REF_COMMANDS.sub(" ", text)
+    text = text.replace("---", "—").replace("--", "–")
+    text = re.sub(r"\\[A-Za-z@]+\*?(\[[^\]]*\])?", " ", text)
+    return re.sub(r"[{}~]", " ", text)
 
 
 def clean_markdown(text: str) -> str:
@@ -157,7 +195,7 @@ def prose(manifest: Manifest, target: Target, build: Path, outputs: list[Path]) 
         return clean_markdown((build / target.source).read_text())
     if target.engine == "pptx":
         return deck_text(Presentation(str(outputs[0])))
-    return "\n".join(pdf_pages(outputs[0]))
+    return "\n".join(latex_prose(tex.read_text()) for tex in target_sources(target, build))
 
 
 def output_text(path: Path) -> str:
@@ -191,14 +229,7 @@ def check_target(
         pages = pdf_pages(pdfs[0])
         marker = str(target.body_pages.get("end_marker", ""))
         limit = int(target.body_pages["max"])  # type: ignore[call-overload]
-        body = next(
-            (
-                i + 1
-                for i, page in enumerate(pages)
-                if marker and re.search(rf"^\s*{re.escape(marker)}\s*$", page, re.M)
-            ),
-            len(pages),
-        )
+        body = body_end_page(pages, marker)
         if body > limit:
             issues.append(
                 Issue(

@@ -14,7 +14,7 @@ QUOTED = re.compile(r'"([^"]+)"')
 CONDITION = re.compile(r"\((as |when |outside |in |fine )", re.IGNORECASE)
 EM_DASH = re.compile("—")
 EN_DASH = re.compile("–")
-NUMERIC_RANGE = re.compile(r"\d\s?–\s?\d")
+RANGE_DASH = re.compile(r"[A-Za-z0-9]–[A-Za-z0-9]")
 
 
 @dataclass(frozen=True)
@@ -81,8 +81,8 @@ def find(text: str, rules: list[Rule], allow: tuple[str, ...] = ()) -> list[tupl
     for match in EM_DASH.finditer(text):
         hits.append((True, f"em dash: ...{_context(text, match.start())}..."))
     for match in EN_DASH.finditer(text):
-        window = text[max(0, match.start() - 2) : match.end() + 2]
-        if "numeric-range-dash" in allow and NUMERIC_RANGE.search(window):
+        window = text[max(0, match.start() - 1) : match.end() + 1]
+        if "range-dash" in allow and RANGE_DASH.fullmatch(window):
             continue
         hits.append((True, f"en dash: ...{_context(text, match.start())}..."))
     return hits

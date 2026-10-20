@@ -80,4 +80,4 @@ Run from the repo root. In a consuming repo the script is at `.claude/skills/doc
 
 ## Tools
 
-`doc.py` declares its Python dependencies inline (PEP 723), so `uv run` installs them. It also needs Tectonic (LaTeX and PDF), `poppler-utils` (`pdftotext`, `pdftoppm`), and LibreOffice (`soffice`, for DOCX and PPTX page images). `scripts/ec2-bootstrap.sh` installs them.
+`doc.py` declares its Python dependencies inline (PEP 723), so `uv run` installs them. The toolkit tests run from the claude-config root: `uv run --with pytest --with matplotlib --with pyyaml --with python-pptx --with pypandoc_binary pytest tests/skills/documents`. It also needs Tectonic (LaTeX and PDF), `poppler-utils` (`pdftotext`, `pdftoppm`), and LibreOffice (`soffice`, for DOCX and PPTX page images). `scripts/ec2-bootstrap.sh` installs them.

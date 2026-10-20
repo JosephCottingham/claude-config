@@ -11,4 +11,4 @@ targets:
     template: acl
     body_pages: {max: 8, end_marker: "Limitations"}
     forbidden: []   # add the repo name and internal identifiers for the anonymous copy
-    style: {base: writing-style, allow: [numeric-range-dash]}
+    style: {base: writing-style, allow: [range-dash]}

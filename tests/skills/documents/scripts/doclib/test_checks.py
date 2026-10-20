@@ -4,11 +4,13 @@ import pytest
 
 from doclib.checks import (
     Issue,
+    body_end_page,
     check_citations,
     check_images,
     check_provenance,
     check_target,
     check_uses,
+    latex_prose,
 )
 from doclib.manifest import load_manifest
 from doclib.workspace import prepare
@@ -122,3 +124,28 @@ def test_images_in_comments_and_other_targets_are_not_checked(repo: Path) -> Non
     for name in ("report", "paper", "linkedin"):
         target = manifest.targets[name]
         assert errors(check_images(target, prepare(manifest, target, FACTS))) == [], name
+
+
+def test_body_end_page_finds_a_heading_in_a_two_column_page() -> None:
+    pages = [
+        "Intro text                     more text",
+        "a line of the left column        Limitations                 401",
+        "References",
+    ]
+    assert body_end_page(pages, "Limitations") == 2
+    assert body_end_page(["The limitations of X are", "end"], "Limitations") == 2
+
+
+def test_latex_prose_drops_tables_math_and_references() -> None:
+    tex = (
+        r"\documentclass{article}\begin{document}"
+        r"Results for EN--FR \citep{a2020} at $-$0.009. % a comment" "\n"
+        r"\begin{tabular}{lr}x & -- \\\end{tabular}"
+        r"A pause---like this. \textbf{Bold} text."
+    )
+    prose = latex_prose(tex)
+    assert "EN–FR" in prose
+    assert "—" in prose
+    assert "–  " not in prose.replace("EN–FR", "")
+    assert "a2020" not in prose and "comment" not in prose
+    assert "Bold" in prose

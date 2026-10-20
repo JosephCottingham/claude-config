@@ -36,8 +36,9 @@ def test_a_hit_inside_a_longer_hit_counts_once(rules: list[Rule]) -> None:
 def test_dashes(rules: list[Rule]) -> None:
     assert any("em dash" in m for _, m in find("fast — and cheap", rules))
     assert any("en dash" in m for _, m in find("fast – and cheap", rules))
-    assert find("k = 1–20", rules, ("numeric-range-dash",)) == []
+    assert find("k = 1–20 for EN–FR", rules, ("range-dash",)) == []
     assert find("k = 1–20", rules) != []
+    assert find("fast – and cheap", rules, ("range-dash",)) != []
 
 
 def test_word_count() -> None:

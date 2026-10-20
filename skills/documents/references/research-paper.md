@@ -4,7 +4,7 @@
 
 - Create the project with `doc.py new research-project docs/research/<project>`. It holds the paper, a long report, a deck, and `research-plan.md`.
 - A venue paper uses `engine: latex` and the venue template (`template: acl` for *ACL venues and IWSLT). A long technical report with no page limit uses `engine: pandoc`. Both read the same facts and figures.
-- Set `style: {base: writing-style, allow: [numeric-range-dash]}`: ranges like "1–20" and "AL 3–6" are standard in papers.
+- Set `style: {base: writing-style, allow: [range-dash]}`: ranges like "1–20" and "AL 3–6" are standard in papers.
 
 ## Before the first experiment
 
