@@ -269,7 +269,8 @@ def check_tracked(manifest: Manifest) -> list[Issue]:
     files = []
     for name in TRACKED:
         path = manifest.root / name
-        files += [path] if path.is_file() else [p for p in path.rglob("*") if p.is_file()]
+        found = [path] if path.is_file() else [p for p in path.rglob("*") if p.is_file()]
+        files += [f for f in found if "__pycache__" not in f.parts and f.suffix != ".pyc"]
     if not files:
         return []
     result = subprocess.run(

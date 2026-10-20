@@ -151,6 +151,9 @@ def test_check_fails_when_gitignore_hides_the_build_code(repo: Path) -> None:
     result = run_doc(repo, "check", DOC, "--target", "linkedin")
     assert result.returncode == 1
     assert "build/facts.py: ignored by .gitignore" in result.stdout
-    (repo / ".gitignore").write_text("build/\n!docs/**/build/\n")
+    cache = repo / DOC / "build" / "__pycache__" / "facts.cpython-312.pyc"
+    cache.parent.mkdir(parents=True)
+    cache.write_bytes(b"pyc")
+    (repo / ".gitignore").write_text("build/\n!docs/**/build/\n__pycache__/\n")
     result = run_doc(repo, "check", DOC, "--target", "linkedin")
     assert result.returncode == 0, result.stdout
