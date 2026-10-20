@@ -257,6 +257,35 @@ def check_target(
     return issues
 
 
+TRACKED = ("doc.yaml", "src", "build", "assets", "out")
+
+
+def check_tracked(manifest: Manifest) -> list[Issue]:
+    """Each file that the source directory must track is not ignored by .gitignore.
+
+    Repos often ignore build/ (Python packaging) and *.log, which would silently drop the
+    document code and data snapshots from git. Outside a git repo the check is skipped.
+    """
+    files = []
+    for name in TRACKED:
+        path = manifest.root / name
+        files += [path] if path.is_file() else [p for p in path.rglob("*") if p.is_file()]
+    if not files:
+        return []
+    result = subprocess.run(
+        ["git", "check-ignore", "--stdin"],
+        input="\n".join(str(f) for f in files),
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode not in (0, 1):
+        return []
+    return [
+        Issue("error", path, "ignored by .gitignore; add a negation such as !docs/**/build/")
+        for path in result.stdout.splitlines()
+    ]
+
+
 def run_commands(
     manifest: Manifest, commands: tuple[str, ...], env: dict[str, str], what: str
 ) -> list[Issue]:

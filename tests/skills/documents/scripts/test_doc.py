@@ -1,4 +1,5 @@
 import json
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -141,3 +142,15 @@ def test_an_edit_of_one_target_does_not_make_another_stale(repo: Path) -> None:
     assert result.returncode == 0, result.stdout
     result = run_doc(repo, "check", DOC, "--target", "blog")
     assert "stale" in result.stdout
+
+
+def test_check_fails_when_gitignore_hides_the_build_code(repo: Path) -> None:
+    subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+    (repo / ".gitignore").write_text("build/\n")
+    assert run_doc(repo, "build", DOC, "--target", "linkedin").returncode == 0
+    result = run_doc(repo, "check", DOC, "--target", "linkedin")
+    assert result.returncode == 1
+    assert "build/facts.py: ignored by .gitignore" in result.stdout
+    (repo / ".gitignore").write_text("build/\n!docs/**/build/\n")
+    result = run_doc(repo, "check", DOC, "--target", "linkedin")
+    assert result.returncode == 0, result.stdout

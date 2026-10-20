@@ -38,7 +38,7 @@ A research project keeps its working notes (for example `research-plan.md`, a de
   .cache/               ignored: build directories, logs, QA images
 ```
 
-Add `docs/**/.cache/` to `.gitignore`.
+Add `docs/**/.cache/` to `.gitignore`. If the repo ignores `build/` or `*.log` (common in Python repos), add `!docs/**/build/` and `!docs/**/assets/data/**` after those rules; `doc check` fails on any ignored file of a source directory.
 
 ## doc.yaml
 

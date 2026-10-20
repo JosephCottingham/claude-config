@@ -27,6 +27,7 @@ from doclib.checks import (
     check_facts,
     check_provenance,
     check_target,
+    check_tracked,
     check_uses,
     run_commands,
     target_sources,
@@ -139,7 +140,7 @@ def cmd_build(args: argparse.Namespace) -> int:
 def cmd_check(args: argparse.Namespace) -> int:
     manifest = load_manifest(Path(args.dir))
     facts = load(manifest.facts_path)
-    issues = check_uses(manifest) + check_facts(facts)
+    issues = check_uses(manifest) + check_facts(facts) + check_tracked(manifest)
     issues += check_provenance(manifest.root / "assets") + check_provenance(REPO_ASSETS)
     stamp_path = manifest.out_dir / "BUILD.json"
     stamps = json.loads(stamp_path.read_text()) if stamp_path.exists() else {}

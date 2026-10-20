@@ -114,3 +114,6 @@ Thumbs.db
 
 # Document build work files (documents skill)
 docs/**/.cache/
+# Source directories track their build code and data snapshots, despite build/ and *.log above
+!docs/**/build/
+!docs/**/assets/data/**
