@@ -19,14 +19,14 @@ slides:
       12: "Joseph Cottingham"
   - layout: "Title and Bulleted Content"
     fill:
-      0: "UN terms are now correct in most sentences"
+      0: "Most UN terms are now correct"
       12:
         - "Term match on real UN text"            # level 0: lead text
         - ["{{fact:lora.unpc.term_base}} before the adapter", "{{fact:lora.unpc.term_lora}} after it"]   # level 1: bullets
     notes: "Measured on 500 UNPC sentences."
   - layout: "Title and image"
     fill:
-      0: "The policy beats wait-k at the same latency"
+      0: "The policy beats wait-k"
       12: {image: uses/frontier.png, fit: contain}   # contain: no crop; cover: fill and crop
   - layout: "Title only"
     fill: {0: "Cost per sentence"}
@@ -53,7 +53,7 @@ Read `templates/powerpoint/README.md` and pick the template that fits the audien
 
 ## Results and review decks
 
-- **One message per slide**, written as the slide title ("The policy keeps 0.071 COMET above wait-k"), not a topic ("Results").
+- **One message per slide**, written as the slide title ("+0.071 COMET over wait-k"), not a topic ("Results").
 - **Lead with the outcome**, then the evidence, then the method, then the next steps.
 - **Every number from the facts**, and the same digits as the paper and the white paper.
 - **For a performance review:** what you built, the measured result of each item, what changed for users or the team, a negative result and its lesson, and the next steps. About 8 to 12 slides.
