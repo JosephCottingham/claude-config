@@ -33,7 +33,8 @@ repos:
           - pydantic>=2.5.0
           - types-PyYAML>=6.0.0
         args: [--ignore-missing-imports, --explicit-package-bases]
-        exclude: (^tests/|/tests/)
+        # docs/: each document source directory has its own build/facts.py and build/figures.py
+        exclude: (^tests/|/tests/|^docs/)
 
 # Run tests before commit (optional - can be slow)
 # Uncomment if you want tests to run on every commit
