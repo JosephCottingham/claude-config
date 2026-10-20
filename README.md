@@ -12,7 +12,7 @@ Centralized Claude Code configuration — skills, agents, MCP servers, and share
 ./scripts/ec2-bootstrap.sh
 ```
 
-`setup.sh` adds `claude-config` as a submodule at `.claude-shared` and creates symlinks for skills, agents, CLAUDE.md, and MCP config.
+`setup.sh` adds `claude-config` as a submodule at `.claude-shared` and creates symlinks for skills, agents, templates, CLAUDE.md, and MCP config.
 
 `ec2-bootstrap.sh` installs Claude Code, configures the AWS profile for Bedrock (EC2 instance metadata credentials), and creates the `claude_setup` source file for environment variables.
 
@@ -29,9 +29,18 @@ skills/         Reusable skills
   interview/          Interview the user for context that changes architecture before planning
   b2b-ui/             Rules and page patterns for dense, calm B2B application UI
   shadcn/             Official shadcn/ui skill, copied at a pinned commit (see UPSTREAM.md)
+  writing-style/      Shared prose style baseline: banned AI-tell words, no em dashes, tone, structure
+  aws-blog-writer/    Write technical blog posts in the official AWS blog style
+  aws-blog-reviewer/  Score AWS blog drafts against a rubric aligned with aws-blog-writer
+  linkedin-writer/    Write short, high-engagement LinkedIn posts in an IC engineer's voice
+  linkedin-reviewer/  Score LinkedIn drafts against a rubric aligned with linkedin-writer
+  fact-check/         Verify statistics in a post by fetching and checking cited source URLs
+  pptx-builder/       Build a PowerPoint deck from a templates/powerpoint/ theme using python-pptx
 agents/         Custom agent definitions
   aws-cloud-debugger.md   Auto-debug CDK/CloudFormation/CodeBuild failures
   ui-reviewer.md          Read-only UI review of a running app with chrome-devtools MCP
+templates/      Reusable document templates
+  powerpoint/         Branded .pptx theme decks (see templates/powerpoint/README.md for the manifest)
 ```
 
 ## How It Works
@@ -40,8 +49,9 @@ The setup script:
 1. Adds this repo as a git submodule at `.claude-shared`
 2. Symlinks `.claude/skills` -> `.claude-shared/skills`
 3. Symlinks `.claude/agents` -> `.claude-shared/agents`
-4. Symlinks `.claude/CLAUDE.md` -> `.claude-shared/CLAUDE.md`
-5. Symlinks `.mcp.json` -> `.claude-shared/mcp.json`
+4. Symlinks `.claude/templates` -> `.claude-shared/templates`
+5. Symlinks `.claude/CLAUDE.md` -> `.claude-shared/CLAUDE.md`
+6. Symlinks `.mcp.json` -> `.claude-shared/mcp.json`
 
 Claude Code reads these symlinks transparently.
 
