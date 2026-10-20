@@ -1,5 +1,11 @@
 # The Source Directory
 
+## What becomes a source directory
+
+A document becomes a source directory when it **reports results or ships as an artifact**: a paper, a report, a white paper, an overview, a deck, a post. **Living reference docs stay plain Markdown**: ADRs, dataset catalogs, READMEs, research plans, and notes. They change with the code and have no build, and a research plan sits at the root of its research project as a working note.
+
+A number that has no artifact (an overwritten result, a value recorded only in an old report) is frozen: copy the source into `assets/data/` with a date in the name, and cite it with `Facts.doc`. Another document that needs a number copies it from the owner's `build/facts.json`, so the owner's build stays the only place that computes it.
+
 ## Where source directories live
 
 | Kind of work | Location | Example |
