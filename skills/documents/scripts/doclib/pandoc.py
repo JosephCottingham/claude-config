@@ -3,7 +3,8 @@
 The manifest metadata (title, authors, date) goes in a metadata file, so the YAML front matter
 of the source wins when it sets the same field. A target sets `variables: {title: null}` to drop
 a field, for example when the source starts with its own `# Title` heading. The `md` output is
-the rendered Markdown with its asset paths rewritten for `out/`, so it reads on GitHub.
+the rendered Markdown with its asset paths rewritten for `out/`, so it reads on GitHub. The reader
+accepts a list right after a paragraph line, as GitHub does.
 """
 
 import os
@@ -19,6 +20,7 @@ from doclib.paths import TEMPLATES, tool
 from doclib.workspace import uses_links
 
 IMAGE = re.compile(r"(!\[[^\]]*\]\()([^)\s]+)")
+READER = "markdown+lists_without_preceding_blankline"
 
 
 def metadata_file(manifest: Manifest, target: Target, build: Path) -> Path:
@@ -68,12 +70,14 @@ def convert(manifest: Manifest, target: Target, build: Path) -> list[Path]:
                 f"--include-in-header={TEMPLATES / 'pandoc' / 'header.tex'}",
             ]
             pypandoc.convert_file(
-                str(source), "pdf", outputfile=str(build / out.name), extra_args=args
+                str(source), "pdf", format=READER, outputfile=str(build / out.name), extra_args=args
             )
             shutil.copy2(build / out.name, out)
         elif fmt == "docx":
             args = [*common, f"--reference-doc={TEMPLATES / 'pandoc' / 'reference.docx'}"]
-            pypandoc.convert_file(str(source), "docx", outputfile=str(out), extra_args=args)
+            pypandoc.convert_file(
+                str(source), "docx", format=READER, outputfile=str(out), extra_args=args
+            )
         elif fmt == "md":
             out.write_text(rewrite_for_out(source.read_text(), manifest))
         outputs.append(out)

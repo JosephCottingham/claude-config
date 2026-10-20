@@ -1,10 +1,11 @@
 from pathlib import Path
 
+import pypandoc
 import pytest
 import yaml
 
 from doclib.manifest import load_manifest
-from doclib.pandoc import metadata_file, rewrite_for_out
+from doclib.pandoc import READER, metadata_file, rewrite_for_out
 
 DOC = "docs/documents/sample"
 
@@ -35,3 +36,8 @@ def test_md_output_paths_resolve_from_out(repo: Path, monkeypatch: pytest.Monkey
     assert "](../assets/figures/plot.png)" in text
     assert "](../../../assets/figures/shared.png)" in text
     assert "](https://x/y.png)" in text
+
+
+def test_a_list_after_a_paragraph_line_stays_a_list() -> None:
+    html = pypandoc.convert_text("Steps:\n1. first\n2. second\n", "html", format=READER)
+    assert "<ol" in html and "<li>first</li>" in html

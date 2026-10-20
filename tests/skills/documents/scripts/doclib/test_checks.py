@@ -139,7 +139,8 @@ def test_body_end_page_finds_a_heading_in_a_two_column_page() -> None:
 def test_latex_prose_drops_tables_math_and_references() -> None:
     tex = (
         r"\documentclass{article}\begin{document}"
-        r"Results for EN--FR \citep{a2020} at $-$0.009. % a comment" "\n"
+        r"Results for EN--FR \citep{a2020} at $-$0.009. % a comment"
+        "\n"
         r"\begin{tabular}{lr}x & -- \\\end{tabular}"
         r"A pause---like this. \textbf{Bold} text."
     )
