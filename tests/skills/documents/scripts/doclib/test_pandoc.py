@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import pytest
 import yaml
 
 from doclib.manifest import load_manifest
@@ -25,8 +26,9 @@ def test_metadata_comes_from_the_manifest_and_null_drops_a_field(repo: Path) -> 
     assert meta["fontsize"] == "11pt"
 
 
-def test_md_output_paths_resolve_from_out(repo: Path) -> None:
-    manifest = load_manifest(repo / DOC)
+def test_md_output_paths_resolve_from_out(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(repo)
+    manifest = load_manifest(Path(DOC))
     text = rewrite_for_out(
         "![a](assets/figures/plot.png) ![b](uses/shared.png) ![c](https://x/y.png)", manifest
     )
