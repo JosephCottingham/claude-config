@@ -1,8 +1,9 @@
 """The pandoc engine: Markdown to PDF (Tectonic), DOCX (templates/pandoc/), and Markdown.
 
 The manifest metadata (title, authors, date) goes in a metadata file, so the YAML front matter
-of the source wins when it sets the same field. The `md` output is the rendered Markdown with its
-asset paths rewritten for `out/`, so it reads correctly on GitHub.
+of the source wins when it sets the same field. A target sets `variables: {title: null}` to drop
+a field, for example when the source starts with its own `# Title` heading. The `md` output is
+the rendered Markdown with its asset paths rewritten for `out/`, so it reads on GitHub.
 """
 
 import os
@@ -29,6 +30,7 @@ def metadata_file(manifest: Manifest, target: Target, build: Path) -> Path:
     if manifest.date:
         meta["date"] = manifest.date
     meta.update(target.variables)
+    meta = {key: value for key, value in meta.items() if value is not None}
     path = build / f"{target.name}.meta.yaml"
     path.write_text(yaml.safe_dump(meta, allow_unicode=True))
     return path
