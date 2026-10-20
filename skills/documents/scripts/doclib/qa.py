@@ -6,19 +6,32 @@ first, so the images show the layout that PowerPoint and Word users see.
 
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 from doclib.paths import tool
 
 
 def to_pdf(path: Path, work: Path) -> Path:
+    """Convert with a private LibreOffice profile: another running instance holds the shared
+    profile lock, and a conversion that waits for it never finishes."""
     if path.suffix == ".pdf":
         return path
-    subprocess.run(
-        [tool("soffice"), "--headless", "--convert-to", "pdf", "--outdir", str(work), str(path)],
-        check=True,
-        capture_output=True,
-    )
+    with tempfile.TemporaryDirectory() as profile:
+        subprocess.run(
+            [
+                tool("soffice"),
+                f"-env:UserInstallation={Path(profile).as_uri()}",
+                "--headless",
+                "--convert-to",
+                "pdf",
+                "--outdir",
+                str(work),
+                str(path),
+            ],
+            check=True,
+            capture_output=True,
+        )
     return work / f"{path.stem}.pdf"
 
 

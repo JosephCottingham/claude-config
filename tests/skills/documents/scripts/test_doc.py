@@ -131,3 +131,13 @@ def test_new_refuses_a_non_empty_directory(repo: Path) -> None:
     result = run_doc(repo, "new", "article", DOC)
     assert result.returncode != 0
     assert "not empty" in result.stderr
+
+
+def test_an_edit_of_one_target_does_not_make_another_stale(repo: Path) -> None:
+    assert run_doc(repo, "build", DOC, "--target", "linkedin").returncode == 0
+    assert run_doc(repo, "build", DOC, "--target", "blog", "--skip-steps").returncode == 0
+    (repo / DOC / "src/blog.md").write_text("# Changed\n\nThe score is {{fact:score}}.\n")
+    result = run_doc(repo, "check", DOC, "--target", "linkedin")
+    assert result.returncode == 0, result.stdout
+    result = run_doc(repo, "check", DOC, "--target", "blog")
+    assert "stale" in result.stdout

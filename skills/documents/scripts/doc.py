@@ -29,6 +29,7 @@ from doclib.checks import (
     check_target,
     check_uses,
     run_commands,
+    target_sources,
 )
 from doclib.facts import load
 from doclib.latex import compile_latex, template_dir
@@ -77,13 +78,14 @@ def template_files(target: Target) -> list[Path]:
 
 
 def input_digest(manifest: Manifest, target: Target, build: Path) -> str:
-    """A hash of everything a target's output depends on: the rendered sources, the assets,
-    the `uses` files, and the template."""
+    """A hash of everything one target's output depends on: its rendered sources, the assets,
+    the `uses` files, and the template. An edit of another target's source does not count."""
     digest = hashlib.sha256()
+    sources = target_sources(target, build)
+    if target.engine == "latex":
+        sources += sorted((build / "src").rglob("*.bib"))
     assets = manifest.root / "assets"
-    named: list[tuple[str, Path]] = [
-        (str(p.relative_to(build)), p) for p in sorted((build / "src").rglob("*")) if p.is_file()
-    ]
+    named: list[tuple[str, Path]] = [(str(p.relative_to(build)), p) for p in sources]
     if assets.exists():
         named += [
             (f"assets/{p.relative_to(assets)}", p) for p in sorted(assets.rglob("*")) if p.is_file()
