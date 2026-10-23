@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__strands-agents__*",
+      "mcp__aws-docs__*",
+      "mcp__aws-iac-docs__*"
+    ]
+  }
+}
