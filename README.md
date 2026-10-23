@@ -44,6 +44,8 @@ templates/      Reusable document templates
   powerpoint/         Branded .pptx theme decks (see templates/powerpoint/README.md for the manifest)
   latex/              LaTeX venue templates, for example latex/acl/ (see each README.md)
   pandoc/             header.tex and reference.docx for the pandoc PDF and DOCX outputs
+sops/           Standard Operating Procedures consumed by the Eval MCP server
+  eval.sop.md         EvalKit SOP for planning, generating, running, and reporting agent evaluations
 ```
 
 ## How It Works
@@ -53,8 +55,9 @@ The setup script:
 2. Symlinks `.claude/skills` -> `.claude-shared/skills`
 3. Symlinks `.claude/agents` -> `.claude-shared/agents`
 4. Symlinks `.claude/templates` -> `.claude-shared/templates`
-5. Symlinks `.claude/CLAUDE.md` -> `.claude-shared/CLAUDE.md`
-6. Symlinks `.mcp.json` -> `.claude-shared/mcp.json`
+5. Symlinks `.claude/sops` -> `.claude-shared/sops`
+6. Symlinks `.claude/CLAUDE.md` -> `.claude-shared/CLAUDE.md`
+7. Symlinks `.mcp.json` -> `.claude-shared/mcp.json`
 
 Claude Code reads these symlinks transparently.
 
@@ -81,6 +84,7 @@ The `mcp.json` file defines project-scoped MCP servers. Claude Code expands `${E
 
 Current servers:
 - **strands-agents** — Strands Agents SDK documentation
+- **Eval** — EvalKit SOP server (`strands-agents-sops`), reads SOPs from `.claude/sops` (see `sops/eval.sop.md`)
 - **aws-docs** — AWS service documentation search
 - **aws-iac-docs** — CDK/CloudFormation documentation and validation
 - **shadcn** — shadcn/ui component registry. Runs from the repo root, so it serves every app in a monorepo. It does not see private registries that only an app's `components.json` lists; use `npx shadcn@4.22.0 search -c packages/<app>` for those.

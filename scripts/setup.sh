@@ -8,7 +8,7 @@ usage() {
     echo "Usage: $0 <target-project-path>"
     echo ""
     echo "Sets up claude-config as a git submodule in the target project"
-    echo "and creates symlinks for skills, agents, templates, CLAUDE.md, and .mcp.json."
+    echo "and creates symlinks for skills, agents, templates, sops, CLAUDE.md, and .mcp.json."
     exit 1
 }
 
@@ -28,70 +28,80 @@ echo ""
 
 # Step 1: Add submodule if not already present
 if [ ! -d "$TARGET/$SUBMODULE_PATH" ]; then
-    echo "[1/7] Adding git submodule at $SUBMODULE_PATH..."
+    echo "[1/8] Adding git submodule at $SUBMODULE_PATH..."
     git -C "$TARGET" submodule add "$REPO_URL" "$SUBMODULE_PATH"
 else
-    echo "[1/7] Submodule already exists, skipping."
+    echo "[1/8] Submodule already exists, skipping."
 fi
 
 # Step 2: Create .claude/ directory
 mkdir -p "$TARGET/.claude"
-echo "[2/7] Ensured .claude/ directory exists."
+echo "[2/8] Ensured .claude/ directory exists."
 
 # Step 3: Symlink skills
 if [ -L "$TARGET/.claude/skills" ]; then
-    echo "[3/7] Skills symlink already exists, skipping."
+    echo "[3/8] Skills symlink already exists, skipping."
 elif [ -d "$TARGET/.claude/skills" ]; then
-    echo "[3/7] WARNING: .claude/skills/ is a real directory. Back it up and remove it to use the shared config."
+    echo "[3/8] WARNING: .claude/skills/ is a real directory. Back it up and remove it to use the shared config."
 else
     ln -s "../$SUBMODULE_PATH/skills" "$TARGET/.claude/skills"
-    echo "[3/7] Symlinked .claude/skills -> ../$SUBMODULE_PATH/skills"
+    echo "[3/8] Symlinked .claude/skills -> ../$SUBMODULE_PATH/skills"
 fi
 
 # Step 4: Symlink agents
 if [ -L "$TARGET/.claude/agents" ]; then
-    echo "[4/7] Agents symlink already exists, skipping."
+    echo "[4/8] Agents symlink already exists, skipping."
 elif [ -d "$TARGET/.claude/agents" ]; then
-    echo "[4/7] WARNING: .claude/agents/ is a real directory. Back it up and remove it to use the shared config."
+    echo "[4/8] WARNING: .claude/agents/ is a real directory. Back it up and remove it to use the shared config."
 else
     ln -s "../$SUBMODULE_PATH/agents" "$TARGET/.claude/agents"
-    echo "[4/7] Symlinked .claude/agents -> ../$SUBMODULE_PATH/agents"
+    echo "[4/8] Symlinked .claude/agents -> ../$SUBMODULE_PATH/agents"
 fi
 
 # Step 5: Symlink templates
 if [ -L "$TARGET/.claude/templates" ]; then
-    echo "[5/7] Templates symlink already exists, skipping."
+    echo "[5/8] Templates symlink already exists, skipping."
 elif [ -d "$TARGET/.claude/templates" ]; then
-    echo "[5/7] WARNING: .claude/templates/ is a real directory. Back it up and remove it to use the shared config."
+    echo "[5/8] WARNING: .claude/templates/ is a real directory. Back it up and remove it to use the shared config."
 else
     ln -s "../$SUBMODULE_PATH/templates" "$TARGET/.claude/templates"
-    echo "[5/7] Symlinked .claude/templates -> ../$SUBMODULE_PATH/templates"
+    echo "[5/8] Symlinked .claude/templates -> ../$SUBMODULE_PATH/templates"
 fi
 
-# Step 6: Symlink CLAUDE.md
+# Step 6: Symlink sops
+if [ -L "$TARGET/.claude/sops" ]; then
+    echo "[6/8] Sops symlink already exists, skipping."
+elif [ -d "$TARGET/.claude/sops" ]; then
+    echo "[6/8] WARNING: .claude/sops/ is a real directory. Back it up and remove it to use the shared config."
+else
+    ln -s "../$SUBMODULE_PATH/sops" "$TARGET/.claude/sops"
+    echo "[6/8] Symlinked .claude/sops -> ../$SUBMODULE_PATH/sops"
+fi
+
+# Step 7: Symlink CLAUDE.md
 if [ -L "$TARGET/.claude/CLAUDE.md" ]; then
-    echo "[6/7] CLAUDE.md symlink already exists, skipping."
+    echo "[7/8] CLAUDE.md symlink already exists, skipping."
 elif [ -f "$TARGET/.claude/CLAUDE.md" ]; then
-    echo "[6/7] WARNING: .claude/CLAUDE.md already exists as a file. Back it up and remove it to use the shared config."
+    echo "[7/8] WARNING: .claude/CLAUDE.md already exists as a file. Back it up and remove it to use the shared config."
 else
     ln -s "../$SUBMODULE_PATH/CLAUDE.md" "$TARGET/.claude/CLAUDE.md"
-    echo "[6/7] Symlinked .claude/CLAUDE.md -> ../$SUBMODULE_PATH/CLAUDE.md"
+    echo "[7/8] Symlinked .claude/CLAUDE.md -> ../$SUBMODULE_PATH/CLAUDE.md"
 fi
 
-# Step 7: Symlink .mcp.json
+# Step 8: Symlink .mcp.json
 if [ -L "$TARGET/.mcp.json" ]; then
-    echo "[7/7] .mcp.json symlink already exists, skipping."
+    echo "[8/8] .mcp.json symlink already exists, skipping."
 elif [ -f "$TARGET/.mcp.json" ]; then
-    echo "[7/7] WARNING: .mcp.json already exists as a file. Back it up and remove it to use the shared config."
+    echo "[8/8] WARNING: .mcp.json already exists as a file. Back it up and remove it to use the shared config."
 else
     ln -s "$SUBMODULE_PATH/mcp.json" "$TARGET/.mcp.json"
-    echo "[7/7] Symlinked .mcp.json -> $SUBMODULE_PATH/mcp.json"
+    echo "[8/8] Symlinked .mcp.json -> $SUBMODULE_PATH/mcp.json"
 fi
 
 echo ""
 echo "Done! Next steps:"
 echo "  1. Review the changes: cd $TARGET && git status"
-echo "  2. Commit: git add .claude-shared .claude/skills .claude/agents .claude/templates .claude/CLAUDE.md .mcp.json .gitmodules"
+echo "  2. Commit: git add .claude-shared .claude/skills .claude/agents .claude/templates .claude/sops .claude/CLAUDE.md .mcp.json .gitmodules"
 echo "  3. For project-specific rules, create .claude/CLAUDE.local.md (git-ignored)"
 echo ""
 echo "To update shared config later:"

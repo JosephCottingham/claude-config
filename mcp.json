@@ -8,6 +8,16 @@
       ],
       "env": {}
     },
+    "Eval": {
+      "type": "stdio",
+      "command": "strands-agents-sops",
+      "args": [
+        "mcp",
+        "--sop-paths",
+        ".claude/sops"
+      ],
+      "env": {}
+    },
     "aws-docs": {
       "type": "stdio",
       "command": "uvx",
