@@ -20,7 +20,7 @@ Centralized Claude Code configuration — skills, agents, MCP servers, and share
 
 ```
 CLAUDE.md       Shared behavior rules (testing, typing, patterns)
-mcp.json        MCP server definitions (AWS docs, Strands, shadcn, chrome-devtools, threat-modeling, ASH)
+mcp.json        MCP server definitions
 skills/         Reusable skills
   project-design/     ML/data pipeline + webapp project scaffolding
   skill-creator/      Framework for creating new skills
@@ -91,8 +91,42 @@ Current servers:
 - **chrome-devtools-mcp** — Chrome automation for the `ui-reviewer` agent (screenshots, Lighthouse, console)
 - **ash-security** — AWS Automated Security Helper scans
 - **threat-modeling-mcp-server** — Structured threat modeling workflow
+- **mobilebuildmcp** — Xcode builds and iOS Simulator testing on macOS
 
 Versions are pinned. To update one, change the version in `mcp.json` and test the server in one project first.
+
+### iOS Simulator testing
+
+MobileBuildMCP (formerly XcodeBuildMCP) runs through `npx` at version `2.7.1`.
+The server sets `MOBILEBUILDMCP_SENTRY_DISABLED=true` to disable Sentry telemetry.
+Tool calls remain subject to Claude Code approval. [Privacy and telemetry](https://www.mobilebuildmcp.com/docs/privacy)
+
+Create `.mobilebuildmcp/config.yaml` in the project root to enable Simulator and UI automation tools.
+[MobileBuildMCP configuration](https://www.mobilebuildmcp.com/docs/configuration)
+
+```yaml
+schemaVersion: 1
+enabledWorkflows:
+  - simulator
+  - ui-automation
+```
+
+For Codex, add this to your `config.toml`.
+
+```toml
+[mcp_servers.mobilebuildmcp]
+command = "npx"
+args = ["-y", "mobilebuildmcp@2.7.1", "mcp"]
+
+[mcp_servers.mobilebuildmcp.env]
+MOBILEBUILDMCP_SENTRY_DISABLED = "true"
+```
+
+Expo MCP is omitted because its local tools depend on the hosted `https://mcp.expo.dev/mcp` endpoint and an Expo account.
+Expo documents no standalone local server. The Free plan covers local Simulator automation within a monthly usage limit.
+Local tools require Expo SDK 54 or later, the `expo-mcp` development dependency, and the same Expo account in the CLI.
+Start Metro with `EXPO_UNSTABLE_MCP_SERVER=1 npx expo start`.
+[Expo MCP setup](https://docs.expo.dev/mcp/) · [Free plan announcement](https://expo.dev/changelog/the-expo-mcp-server-is-now-available-on-the-free-plan) · [Expo pricing](https://expo.dev/pricing)
 
 ## Adding a New Skill
 
