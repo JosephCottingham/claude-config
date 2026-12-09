@@ -28,6 +28,11 @@ Invoke this skill when users request:
 - "We want to create a repository design for [project description]"
 - "Design a system for [ML/data processing with webapp]"
 
+**Related skill:** Use `python-architecture` to audit or reshape an existing
+codebase against our standard architecture patterns (dependency injection,
+layer separation, composition root, repository pattern, classes over loose
+functions).
+
 Common project types:
 - ML/Data processing pipelines with web interfaces
 - Batch processing systems with evaluation frameworks
@@ -109,7 +114,7 @@ project-name/
 ├── frontend/              # Next.js (NOT in packages/)
 │   ├── src/
 │   └── package.json
-├── packages/              # Core library code. Importable modules as uv workspace packages
+├── packages/              # Core library code as uv workspace packages (preferred default)
 │   ├── shared/           # Common utilities
 │   ├── [ml-package]/     # ML/AI processing
 │   ├── eval/             # Evaluation (if needed)
@@ -521,6 +526,14 @@ Pre-commit hooks configuration with:
    - Setup pre-commit hooks early (use provided pre-commit-config.yaml)
    - Use pytest, coverage requirements
    - Include evaluation package for ML systems
+
+## Related Skills
+
+Use the `python-architecture` skill after the project exists and you need to
+audit or reshape the codebase. That skill covers dependency injection,
+composition root wiring, layer separation, the repository pattern for
+local/cloud storage, classes over loose functions, and a 28-item audit
+checklist.
 
 ## Common Pitfalls to Avoid
 
