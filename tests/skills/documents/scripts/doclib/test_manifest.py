@@ -1,7 +1,6 @@
 from pathlib import Path
 
 import pytest
-
 from doclib.manifest import ManifestError, load_manifest
 
 

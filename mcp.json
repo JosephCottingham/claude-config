@@ -4,14 +4,15 @@
       "type": "stdio",
       "command": "uvx",
       "args": [
-        "strands-agents-mcp-server"
+        "strands-agents-mcp-server@0.4.0"
       ],
       "env": {}
     },
     "Eval": {
       "type": "stdio",
-      "command": "strands-agents-sops",
+      "command": "uvx",
       "args": [
+        "strands-agents-sops@1.1.4",
         "mcp",
         "--sop-paths",
         ".claude/sops"
@@ -45,7 +46,7 @@
       "command": "uvx",
       "args": [
         "--from",
-        "git+https://github.com/awslabs/threat-modeling-mcp-server.git",
+        "git+https://github.com/awslabs/threat-modeling-mcp-server.git@13e7135ec86f5293f522a2202f6282d3e3e92500",
         "threat-modeling-mcp-server"
       ],
       "env": {

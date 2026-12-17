@@ -22,7 +22,5 @@ def tool(name: str) -> str:
     if found is None and local.exists():
         found = str(local)
     if found is None:
-        raise FileNotFoundError(
-            f"{name} is not installed; see scripts/ec2-bootstrap.sh in claude-config"
-        )
+        raise FileNotFoundError(f"{name} is not installed; see scripts/ec2-bootstrap.sh in claude-config")
     return found

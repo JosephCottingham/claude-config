@@ -75,27 +75,19 @@ def check_provenance(assets_dir: Path) -> list[Issue]:
         for p in (assets_dir / d).rglob("*")
         if p.is_file()
     }
-    issues = [
-        Issue("error", str(assets_dir / f), "no SOURCES.yaml entry") for f in sorted(files - listed)
-    ]
-    issues += [
-        Issue("error", str(sources), f"entry {f} has no file") for f in sorted(listed - files)
-    ]
+    issues = [Issue("error", str(assets_dir / f), "no SOURCES.yaml entry") for f in sorted(files - listed)]
+    issues += [Issue("error", str(sources), f"entry {f} has no file") for f in sorted(listed - files)]
     for entry in entries or []:
         missing = {"file", "source", "captured"} - set(entry)
         if missing:
-            issues.append(
-                Issue("error", str(sources), f"entry {entry.get('file')} lacks {sorted(missing)}")
-            )
+            issues.append(Issue("error", str(sources), f"entry {entry.get('file')} lacks {sorted(missing)}"))
     return issues
 
 
 def _resolves(path: str, build: Path, base: Path) -> bool:
     candidates = [build / path, base / path]
     if not Path(path).suffix:
-        candidates += [
-            c.with_suffix(s) for c in list(candidates) for s in (".pdf", ".png", ".jpg", ".jpeg")
-        ]
+        candidates += [c.with_suffix(s) for c in list(candidates) for s in (".pdf", ".png", ".jpg", ".jpeg")]
     return any(c.exists() for c in candidates)
 
 
@@ -141,10 +133,7 @@ def check_citations(target: Target, build: Path) -> list[Issue]:
         for group in CITE.findall(strip_comments(tex.read_text(), ".tex"))
         for k in group.split(",")
     }
-    return [
-        Issue("error", target.name, f"citation {k} is not in any .bib file")
-        for k in sorted(cited - keys)
-    ]
+    return [Issue("error", target.name, f"citation {k} is not in any .bib file") for k in sorted(cited - keys)]
 
 
 def pdf_pages(pdf: Path) -> list[str]:
@@ -160,9 +149,7 @@ def pdf_pages(pdf: Path) -> list[str]:
 def body_end_page(pages: list[str], marker: str) -> int:
     """The page of the first heading `marker`, alone in its line or column; else the last page."""
     pattern = re.compile(rf"(^|\s{{2,}}){re.escape(marker)}(\s{{2,}}|\s*$)", re.MULTILINE)
-    return next(
-        (i + 1 for i, page in enumerate(pages) if marker and pattern.search(page)), len(pages)
-    )
+    return next((i + 1 for i, page in enumerate(pages) if marker and pattern.search(page)), len(pages))
 
 
 def latex_prose(text: str) -> str:
@@ -208,9 +195,7 @@ def output_text(path: Path) -> str:
     return path.read_text()
 
 
-def check_target(
-    manifest: Manifest, target: Target, build: Path, outputs: list[Path]
-) -> list[Issue]:
+def check_target(manifest: Manifest, target: Target, build: Path, outputs: list[Path]) -> list[Issue]:
     issues = check_images(target, build)
     if target.engine == "latex":
         issues += check_citations(target, build)
@@ -231,29 +216,17 @@ def check_target(
         limit = int(target.body_pages["max"])  # type: ignore[call-overload]
         body = body_end_page(pages, marker)
         if body > limit:
-            issues.append(
-                Issue(
-                    "error", target.name, f"the body ends on page {body}, over the limit of {limit}"
-                )
-            )
-    text = (
-        prose(manifest, target, build, outputs)
-        if outputs and all(p.exists() for p in outputs)
-        else ""
-    )
+            issues.append(Issue("error", target.name, f"the body ends on page {body}, over the limit of {limit}"))
+    text = prose(manifest, target, build, outputs) if outputs and all(p.exists() for p in outputs) else ""
     if target.style:
         rules = load_rules(BANNED_WORDS)
         for is_error, message in find(text, rules, target.style.allow):
-            issues.append(
-                Issue("error" if is_error else "warning", f"{target.name} style", message)
-            )
+            issues.append(Issue("error" if is_error else "warning", f"{target.name} style", message))
     if target.words:
         count = word_count(text)
         low, high = target.words
         if not low <= count <= high:
-            issues.append(
-                Issue("error", target.name, f"{count} words, outside the limit {low} to {high}")
-            )
+            issues.append(Issue("error", target.name, f"{count} words, outside the limit {low} to {high}"))
     return issues
 
 
@@ -287,17 +260,11 @@ def check_tracked(manifest: Manifest) -> list[Issue]:
     ]
 
 
-def run_commands(
-    manifest: Manifest, commands: tuple[str, ...], env: dict[str, str], what: str
-) -> list[Issue]:
+def run_commands(manifest: Manifest, commands: tuple[str, ...], env: dict[str, str], what: str) -> list[Issue]:
     issues = []
     for command in commands:
-        result = subprocess.run(
-            manifest.command(command), shell=True, env=env, capture_output=True, text=True
-        )
+        result = subprocess.run(manifest.command(command), shell=True, env=env, capture_output=True, text=True)
         if result.returncode != 0:
             tail = (result.stdout + result.stderr).strip().splitlines()[-5:]
-            issues.append(
-                Issue("error", what, f"`{command}` exited {result.returncode}: " + " | ".join(tail))
-            )
+            issues.append(Issue("error", what, f"`{command}` exited {result.returncode}: " + " | ".join(tail)))
     return issues

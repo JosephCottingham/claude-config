@@ -1,5 +1,4 @@
 import pytest
-
 from doclib.paths import BANNED_WORDS
 from doclib.style_rules import Rule, find, load_rules, word_count
 
@@ -18,9 +17,7 @@ def test_rules_come_from_the_writing_style_skill(rules: list[Rule]) -> None:
 def test_unconditional_words_are_errors_and_conditional_ones_warnings(rules: list[Rule]) -> None:
     hits = find("We utilize the data. Thus the model works. We leveraged it.", rules)
     assert (True, next(m for e, m in hits if "utilize" in m)) in hits
-    assert all(
-        not error for error, message in hits if "'thus'" in message or "'leverage'" in message
-    )
+    assert all(not error for error, message in hits if "'thus'" in message or "'leverage'" in message)
 
 
 def test_filler_phrases_and_inflections_are_found(rules: list[Rule]) -> None:

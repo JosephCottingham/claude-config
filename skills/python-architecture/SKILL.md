@@ -910,7 +910,7 @@ class LocalStore:
 ```
 
 ```python
-# packages/adapters/src/adapters/s3_store.py
+# packages/shared/src/shared/s3_store.py  (needs the `aws` extra of `shared`)
 import boto3
 from shared.store import Store
 
@@ -946,8 +946,9 @@ class S3Store:
 ### What good looks like — rich Repository (ABC)
 
 For richer data access (CRUD, queries, versioning), use an ABC with typed
-methods. Place the ABC in the domain package. Place implementations in
-their own modules or packages.
+methods. Place the ABC, its Pydantic models, and all of its implementations
+(local and cloud) in the same domain package. Put each implementation in its
+own module.
 
 ```python
 # packages/processor/src/processor/interfaces/job_status_saver.py
@@ -988,6 +989,21 @@ class DynamodbJobStatusSaver(JobStatusSaver):
         ...
 ```
 
+### Package layout and optional cloud extras
+
+Local and cloud adapters live in the package that owns the interface. Do not
+create an `adapters` package that only mirrors one domain package. The cloud
+SDK is an optional extra, so a local-only install needs no `boto3`:
+
+```toml
+# packages/processor/pyproject.toml
+[project.optional-dependencies]
+aws = ["boto3>=1.34"]
+```
+
+Import the cloud SDK only in the cloud module. Only the composition root
+imports the cloud module.
+
 ### The standard local/cloud adapter pairs
 
 | Concern | Local adapter | Cloud adapter |
@@ -1006,7 +1022,7 @@ The composition root selects the implementation based on configuration:
 # packages/cli/src/cli/factories.py
 def create_store(config: AppConfig) -> Store:
     if config.storage_backend == "s3":
-        from adapters.s3_store import S3Store
+        from shared.s3_store import S3Store
         return S3Store(uri=config.s3_uri)
     from shared.local_store import LocalStore
     return LocalStore(root=config.local_data_dir)
@@ -1038,9 +1054,12 @@ def get_job_status_saver(config: ProcessorConfig) -> JobStatusSaver:
   concrete `S3Store` or `DynamodbClient`.
 - Local implementations should be useful for real work (development, testing,
   demos), not just empty stubs.
-- Place the interface and local implementation in the domain or shared
-  package. Place cloud adapters in an `adapters` package or alongside the
-  infra package.
+- Place the interface, the local implementation, and the cloud
+  implementation in the same package. Declare the cloud SDK as an optional
+  extra of that package (for example `processor[aws]`).
+- Keep a Pydantic model in the package that owns it. Move it to `shared`
+  only when three or more packages need it. Small generic interfaces used
+  everywhere (for example `Store`) stay in `shared`.
 - For tests, inject the local implementation or a mock. Never call AWS in
   unit tests.
 
@@ -1050,6 +1069,10 @@ def get_job_status_saver(config: ProcessorConfig) -> JobStatusSaver:
 - No local fallback — the code only works with cloud credentials.
 - An interface that exists but the composition root hard-codes the cloud
   implementation.
+- A separate `adapters` package that only mirrors one domain package. It
+  forces that package's Pydantic models into `shared` or creates a
+  dependency from `adapters` to the domain package.
+- A hard `boto3` dependency on a package that also serves local-only use.
 - Tests that require `moto` or `localstack` for every test run. Prefer the
   local adapter for unit tests; reserve cloud mocks for integration tests.
 
@@ -1089,7 +1112,7 @@ Use **PARTIAL** when adoption is mixed across the codebase.
 19. [ ] Stateful behavior and dependency coordination live in classes.
 20. [ ] No modules with many unrelated functions. Split by concern.
 21. [ ] Every external storage access goes through a Repository or Store interface.
-22. [ ] A local adapter exists for every cloud adapter (S3, DynamoDB, etc.).
+22. [ ] A local adapter exists for every cloud adapter (S3, DynamoDB, etc.), in the same package, with the cloud SDK as an optional extra.
 23. [ ] The composition root selects local vs cloud based on configuration.
 24. [ ] Domain code never imports `boto3` or cloud SDKs directly.
 25. [ ] Unit tests use local adapters or mocks, never real cloud calls.
@@ -1112,5 +1135,3 @@ reference when applying this skill.
 | `QuickGen-LLM-Eval` | Small workspace: eval + judge packages, Click CLI, Pydantic config |
 | `HS-One` | API + AI gateway + wakeword ML + infra, Protocol for audio transforms |
 | `metadata-harmonization` | FastAPI Depends, interface/implementation split, local/DynamoDB/S3 dual adapters |
-
-

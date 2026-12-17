@@ -7,7 +7,6 @@ import re
 import sys
 from pathlib import Path
 
-
 BLOCK_SCALAR_INDICATORS = {">", ">-", ">+", "|", "|-", "|+"}
 
 
@@ -65,8 +64,7 @@ def validate_skill(skill_path: str | Path) -> tuple[bool, str]:
         if not re.match(r"^[a-z0-9-]+$", name):
             return (
                 False,
-                f"Name '{name}' should be hyphen-case "
-                "(lowercase letters, digits, and hyphens only)",
+                f"Name '{name}' should be hyphen-case (lowercase letters, digits, and hyphens only)",
             )
         if name.startswith("-") or name.endswith("-") or "--" in name:
             return (

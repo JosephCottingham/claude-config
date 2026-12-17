@@ -1,11 +1,10 @@
 from pathlib import Path
 
 import pytest
-from pptx import Presentation
-
 from doclib.manifest import load_manifest
 from doclib.slides import DeckError, build_deck, describe_layouts, digest, template_path
 from doclib.workspace import prepare
+from pptx import Presentation
 
 DOC = "docs/documents/sample"
 TEMPLATE = "aws-summit-speaker-template.pptx"
@@ -86,8 +85,7 @@ def test_the_template_does_not_change(repo: Path) -> None:
         ('slides:\n  - layout: "Title only"\n    fill: {0: ""}\n', "is empty"),
         ('slides:\n  - layout: "Title only"\n    fill: {0: "Click to add text"}\n', "leftover"),
         (
-            'slides:\n  - layout: "Title and image"\n'
-            "    fill: {0: x, 12: {image: assets/figures/nope.png}}\n",
+            'slides:\n  - layout: "Title and image"\n    fill: {0: x, 12: {image: assets/figures/nope.png}}\n',
             "does not exist",
         ),
     ],

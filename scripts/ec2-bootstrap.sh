@@ -2,8 +2,9 @@
 set -euo pipefail
 
 # Bootstrap Claude Code on a fresh EC2 instance.
-# Installs the CLI, configures AWS profile for Bedrock, sets shell env, and installs the
-# document tools (Tectonic, poppler-utils, LibreOffice) for the documents skill.
+# Installs the CLI, configures AWS profile for Bedrock, sets shell env, installs the
+# code-agents command, and installs the document tools (Tectonic, poppler-utils, LibreOffice)
+# for the documents skill.
 #
 # Prerequisites:
 #   - EC2 instance with IAM role granting bedrock:InvokeModel* permissions
@@ -19,6 +20,8 @@ AWS_CONFIG="$HOME/.aws/config"
 PROFILE_NAME="ec2"
 REGION="${AWS_DEFAULT_REGION:-us-east-1}"
 MODEL="${ANTHROPIC_MODEL:-us.anthropic.claude-opus-4-6-v1}"
+TECTONIC_VERSION="${TECTONIC_VERSION:-0.15.0}"
+CODE_AGENTS_REPO="git+https://github.com/JosephCottingham/claude-config"
 SETUP_FILE="$HOME/claude_setup"
 
 echo "=== Claude Code EC2 Bootstrap ==="
@@ -26,9 +29,9 @@ echo ""
 
 # Step 1: Install Claude Code (native method)
 if command -v claude &>/dev/null; then
-    echo "[1/5] Claude Code already installed: $(claude --version 2>/dev/null || echo 'unknown version')"
+    echo "[1/6] Claude Code already installed: $(claude --version 2>/dev/null || echo 'unknown version')"
 else
-    echo "[1/5] Installing Claude Code..."
+    echo "[1/6] Installing Claude Code..."
     curl -fsSL https://claude.ai/install.sh | bash
     # Ensure ~/.local/bin is on PATH for this session
     export PATH="$HOME/.local/bin:$PATH"
@@ -41,7 +44,7 @@ else
 fi
 
 # Step 2: Configure AWS profile for EC2 instance metadata credentials
-echo "[2/5] Configuring AWS profile '$PROFILE_NAME' for EC2 instance metadata..."
+echo "[2/6] Configuring AWS profile '$PROFILE_NAME' for EC2 instance metadata..."
 mkdir -p "$(dirname "$AWS_CONFIG")"
 
 if grep -q "\[profile $PROFILE_NAME\]" "$AWS_CONFIG" 2>/dev/null; then
@@ -58,7 +61,7 @@ EOF
 fi
 
 # Step 3: Create the claude_setup source file
-echo "[3/5] Writing $SETUP_FILE..."
+echo "[3/6] Writing $SETUP_FILE..."
 cat > "$SETUP_FILE" <<EOF
 #!/bin/bash
 # Claude Code AWS Bedrock Setup
@@ -96,7 +99,7 @@ if ! grep -q '.local/bin' "$SHELL_RC" 2>/dev/null; then
 fi
 
 if [ "$NEEDS_UPDATE" = true ]; then
-    echo "[4/5] Updating $SHELL_RC..."
+    echo "[4/6] Updating $SHELL_RC..."
     {
         echo ""
         echo "# Claude Code"
@@ -105,16 +108,37 @@ if [ "$NEEDS_UPDATE" = true ]; then
     } >> "$SHELL_RC"
     echo "      Added PATH and claude_setup alias."
 else
-    echo "[4/5] Shell profile already configured."
+    echo "[4/6] Shell profile already configured."
 fi
 
-# Step 5: Document tools for the documents skill (LaTeX, PDF text and images, DOCX and PPTX rendering)
-if command -v tectonic &>/dev/null || [ -x "$HOME/.local/bin/tectonic" ]; then
-    echo "[5/5] Tectonic already installed."
+# Step 5: code-agents command (syncs the shared config into a project)
+if command -v code-agents &>/dev/null; then
+    echo "[5/6] code-agents already installed."
+elif command -v uv &>/dev/null; then
+    echo "[5/6] Installing code-agents..."
+    uv tool install "$CODE_AGENTS_REPO"
 else
-    echo "[5/5] Installing Tectonic to ~/.local/bin..."
-    mkdir -p "$HOME/.local/bin"
-    (cd "$HOME/.local/bin" && curl --proto '=https' --tlsv1.2 -fsSL https://drop-sh.fullyjustified.net | sh)
+    echo "[5/6] WARNING: uv is not installed, so code-agents was skipped. See https://docs.astral.sh/uv/"
+fi
+
+# Step 6: Document tools for the documents skill (LaTeX, PDF text and images, DOCX and PPTX rendering)
+if command -v tectonic &>/dev/null || [ -x "$HOME/.local/bin/tectonic" ]; then
+    echo "[6/6] Tectonic already installed."
+else
+    case "$(uname -m)" in
+        x86_64) TECTONIC_ARCH="x86_64-unknown-linux-musl" ;;
+        aarch64) TECTONIC_ARCH="aarch64-unknown-linux-musl" ;;
+        *) TECTONIC_ARCH="" ;;
+    esac
+    if [ -z "$TECTONIC_ARCH" ]; then
+        echo "[6/6] WARNING: no Tectonic build for $(uname -m). Install it manually."
+    else
+        echo "[6/6] Installing Tectonic $TECTONIC_VERSION to ~/.local/bin..."
+        mkdir -p "$HOME/.local/bin"
+        curl --proto '=https' --tlsv1.2 -fsSL \
+            "https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%40${TECTONIC_VERSION}/tectonic-${TECTONIC_VERSION}-${TECTONIC_ARCH}.tar.gz" \
+            | tar -xz -C "$HOME/.local/bin" tectonic
+    fi
 fi
 if command -v pdftoppm &>/dev/null && command -v soffice &>/dev/null; then
     echo "      poppler-utils and LibreOffice already installed."
@@ -123,6 +147,11 @@ elif command -v apt-get &>/dev/null; then
     sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends poppler-utils libreoffice-impress libreoffice-writer
 else
     echo "      WARNING: install poppler-utils and LibreOffice manually for doc.py qa."
+fi
+
+if command -v code-agents &>/dev/null; then
+    echo ""
+    code-agents doctor || true
 fi
 
 echo ""

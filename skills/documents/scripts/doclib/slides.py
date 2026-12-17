@@ -117,9 +117,7 @@ def fill_slide(slide: Slide, spec: dict[str, object], build: Path, where: str) -
     available = {ph.placeholder_format.idx: ph for ph in slide.placeholders}
     unknown = sorted(set(fill) - set(available))
     if unknown:
-        raise DeckError(
-            f"{where}: placeholders {unknown} not in layout; available {sorted(available)}"
-        )
+        raise DeckError(f"{where}: placeholders {unknown} not in layout; available {sorted(available)}")
     for idx, ph in available.items():
         if idx not in fill:
             ph._element.getparent().remove(ph._element)
@@ -137,9 +135,7 @@ def fill_slide(slide: Slide, spec: dict[str, object], build: Path, where: str) -
                 fit_picture(picture, box)
         else:
             if value in ("", None, []):
-                raise DeckError(
-                    f"{where}: placeholder {idx} is empty; leave it out of fill instead"
-                )
+                raise DeckError(f"{where}: placeholder {idx} is empty; leave it out of fill instead")
             set_text(ph, value)
 
 
@@ -154,9 +150,7 @@ def add_table(prs: PresentationType, slide: Slide, spec: dict[str, object], wher
     rows = [[str(c) for c in row] for row in spec["rows"]]  # type: ignore[attr-defined]
     if any(len(row) != len(columns) for row in rows):
         raise DeckError(f"{where}: each table row needs {len(columns)} cells")
-    left, top, width, height = (
-        (Inches(v) for v in spec["box"]) if "box" in spec else body_box(prs, slide)
-    )  # type: ignore[attr-defined]
+    left, top, width, height = (Inches(v) for v in spec["box"]) if "box" in spec else body_box(prs, slide)  # type: ignore[attr-defined]
     row_height = Pt(int(spec.get("font_size", 14)) * 2.1)  # type: ignore[attr-defined]
     shape = slide.shapes.add_table(
         len(rows) + 1, len(columns), left, top, width, min(height, row_height * (len(rows) + 1))
@@ -180,9 +174,7 @@ def leftover_text(prs: PresentationType) -> list[str]:
     for number, slide in enumerate(prs.slides, start=1):
         for shape in slide.shapes:
             if shape.has_text_frame and any(marker in shape.text_frame.text for marker in LEFTOVER):
-                problems.append(
-                    f"slide {number}: leftover template text {shape.text_frame.text[:40]!r}"
-                )
+                problems.append(f"slide {number}: leftover template text {shape.text_frame.text[:40]!r}")
     return problems
 
 

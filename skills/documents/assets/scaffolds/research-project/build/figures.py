@@ -4,7 +4,6 @@ Needs matplotlib in the repo environment. Enable the step in doc.yaml when you a
 """
 
 import matplotlib.pyplot as plt
-
 from doclib.style import BLUE, GRAY, MARK, apply, figure_dir, save
 
 apply()

@@ -2,15 +2,12 @@ import shutil
 from pathlib import Path
 
 import pytest
-
 from doclib.qa import render_pages
 
 DOC = "docs/documents/sample"
 
 
-@pytest.mark.skipif(
-    shutil.which("soffice") is None, reason="needs LibreOffice (scripts/ec2-bootstrap.sh)"
-)
+@pytest.mark.skipif(shutil.which("soffice") is None, reason="needs LibreOffice (scripts/ec2-bootstrap.sh)")
 def test_pdf_docx_and_pptx_render_to_images(built: Path, tmp_path: Path) -> None:
     out = built / DOC / "out"
     images = render_pages(

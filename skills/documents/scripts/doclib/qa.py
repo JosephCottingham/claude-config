@@ -45,8 +45,6 @@ def render_pages(outputs: list[Path], qa_dir: Path, dpi: int = 60) -> list[Path]
             continue
         pdf = to_pdf(path, qa_dir)
         prefix = qa_dir / f"{path.stem}-{path.suffix[1:]}"
-        subprocess.run(
-            [tool("pdftoppm"), "-r", str(dpi), "-png", str(pdf), str(prefix)], check=True
-        )
+        subprocess.run([tool("pdftoppm"), "-r", str(dpi), "-png", str(pdf), str(prefix)], check=True)
         images += sorted(qa_dir.glob(f"{prefix.name}-*.png"))
     return images

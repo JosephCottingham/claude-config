@@ -4,8 +4,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-
-from conftest import run_doc
+from conftest import needs_tectonic, run_doc
 
 DOC = "docs/documents/sample"
 
@@ -41,8 +40,7 @@ def test_check_passes_on_a_fresh_build(built: Path) -> None:
 def test_check_fails_when_a_source_changes_after_the_build(repo: Path) -> None:
     assert run_doc(repo, "build", DOC, "--target", "linkedin").returncode == 0
     (repo / DOC / "src/linkedin.md").write_text(
-        "We cut the latency to {{fact:latency}}, "
-        "and the score held at {{fact:score}} for all runs.\n"
+        "We cut the latency to {{fact:latency}}, and the score held at {{fact:score}} for all runs.\n"
     )
     result = run_doc(repo, "check", DOC, "--target", "linkedin")
     assert result.returncode == 1
@@ -116,7 +114,16 @@ def test_layouts_lists_the_template(repo: Path) -> None:
     assert "'Title and image'" in result.stdout
 
 
-@pytest.mark.parametrize("kind", ["article", "acl-paper", "deck", "post", "research-project"])
+@pytest.mark.parametrize(
+    "kind",
+    [
+        pytest.param("article", marks=needs_tectonic),
+        pytest.param("acl-paper", marks=needs_tectonic),
+        "deck",
+        "post",
+        pytest.param("research-project", marks=needs_tectonic),
+    ],
+)
 def test_each_scaffold_builds_and_checks_clean(tmp_path: Path, kind: str) -> None:
     doc = f"docs/documents/new-{kind}"
     result = run_doc(tmp_path, "new", kind, doc, "--title", "A new document")
@@ -159,6 +166,7 @@ def test_check_fails_when_gitignore_hides_the_build_code(repo: Path) -> None:
     assert result.returncode == 0, result.stdout
 
 
+@needs_tectonic
 def test_an_unchanged_target_is_not_rebuilt(repo: Path) -> None:
     assert run_doc(repo, "build", DOC, "--target", "report").returncode == 0
     pdf = repo / DOC / "out" / "report.pdf"

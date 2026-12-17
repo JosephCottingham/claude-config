@@ -34,7 +34,7 @@ Read `references/structure.md` for the full layout, the `doc.yaml` schema, and t
 
 ## Hard Rules
 
-1. **Apply the writing-style skill** to all prose, with the overrides of the document type (see the type references below). Chat replies keep the CLAUDE.md style.
+1. **Apply the writing-style skill** to all prose, with the overrides of the document type (see the type references below). Chat replies keep the style of the project instructions.
 2. **Numbers come from facts.** Every result number is a `{{fact:key}}` placeholder filled from `build/facts.json`, which `build/facts.py` writes from the primary artifacts. A number that only a document holds uses `Facts.doc`, which proves that the text occurs in the source. Read `references/numbers.md`.
 3. **One owner per asset; reference, never copy.** Another document lists the asset under `uses:` and writes `uses/<alias>.<ext>`. Record each screenshot and external file in its owner's `SOURCES.yaml` (`doc.py asset add`).
 4. **Decks follow the pptx-builder rules.** The pptx engine enforces them: template copy, named layouts, no leftover placeholder text, no example slides. Read `references/presentation.md`.

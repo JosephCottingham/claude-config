@@ -69,15 +69,11 @@ def convert(manifest: Manifest, target: Target, build: Path) -> list[Path]:
                 f"--pdf-engine={tool('tectonic')}",
                 f"--include-in-header={TEMPLATES / 'pandoc' / 'header.tex'}",
             ]
-            pypandoc.convert_file(
-                str(source), "pdf", format=READER, outputfile=str(build / out.name), extra_args=args
-            )
+            pypandoc.convert_file(str(source), "pdf", format=READER, outputfile=str(build / out.name), extra_args=args)
             shutil.copy2(build / out.name, out)
         elif fmt == "docx":
             args = [*common, f"--reference-doc={TEMPLATES / 'pandoc' / 'reference.docx'}"]
-            pypandoc.convert_file(
-                str(source), "docx", format=READER, outputfile=str(out), extra_args=args
-            )
+            pypandoc.convert_file(str(source), "docx", format=READER, outputfile=str(out), extra_args=args)
         elif fmt == "md":
             out.write_text(rewrite_for_out(source.read_text(), manifest))
         outputs.append(out)

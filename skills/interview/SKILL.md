@@ -49,11 +49,11 @@ of guessing.
 
 Never ask what the environment already answers. Before the first question:
 
-- Read `CLAUDE.md`, the README, `docs/adr/`, and any existing specs or design docs.
+- Read the project instructions (`CLAUDE.md` or `AGENTS.md`), the README, `docs/adr/`, and any existing specs or design docs.
 - Scan the repo layout, the package manifests, the infra code, and recent git history.
 - Note established patterns. Follow them; do not ask whether to follow them.
 
-For a broad codebase, delegate the scan to an `Explore` agent and keep only the summary.
+For a broad codebase, delegate the scan to a read-only subagent, if your tool has one, and keep only the summary.
 
 If there is no relevant code (a fresh idea, an empty repo), enter **greenfield mode**: make
 no assumptions from stray files, and treat tech stack, deployment target, and data storage
@@ -101,7 +101,8 @@ Coverage: Intent [done] | Scale [in progress] | Data [pending] | Ownership [pend
 
 ### 4. Ask one question at a time, with a guess
 
-Use the `AskUserQuestion` tool. One question per call. Wait for the answer.
+Use your question tool (for example `AskUserQuestion`), or ask in chat with numbered options. One
+question each time. Wait for the answer.
 
 - Name the real components, files, numbers, or systems involved. No generic questions.
 - Give 2-4 options that lead to genuinely different architectures. In each option's

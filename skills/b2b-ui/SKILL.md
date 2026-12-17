@@ -98,4 +98,4 @@ Each data view needs all of these states. Build them with the main view, not aft
 
 1. Check the change against `references/web-interface-guidelines.md`. These B2B rules take priority if the two conflict.
 2. Use `references/b2b-patterns.md` for page layouts: queues, list and detail, settings, live panels.
-3. After a visible UI change, run the `ui-reviewer` agent on the running app. Fix the Blocker and High findings before you finish.
+3. After a visible UI change, run the `ui-reviewer` agent on the running app. If you do not have that agent, follow `.claude/agents/ui-reviewer.md` yourself. Fix the Blocker and High findings before you finish.

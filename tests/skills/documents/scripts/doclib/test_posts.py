@@ -1,7 +1,6 @@
 from pathlib import Path
 
 import pytest
-
 from doclib.manifest import load_manifest
 from doclib.posts import body, write_text
 from doclib.workspace import prepare

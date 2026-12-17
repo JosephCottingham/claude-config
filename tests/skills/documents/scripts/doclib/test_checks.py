@@ -1,7 +1,6 @@
 from pathlib import Path
 
 import pytest
-
 from doclib.checks import (
     Issue,
     body_end_page,
@@ -26,9 +25,7 @@ def errors(issues: list[Issue]) -> list[str]:
 def test_a_moved_uses_asset_fails(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(repo)
     (repo / "docs/assets/figures/shared.png").rename(repo / "docs/assets/figures/moved.png")
-    assert errors(check_uses(load_manifest(Path(DOC)))) == [
-        "docs/assets/figures/shared.png does not exist"
-    ]
+    assert errors(check_uses(load_manifest(Path(DOC)))) == ["docs/assets/figures/shared.png does not exist"]
 
 
 def test_provenance_needs_an_entry_for_each_file_and_a_file_for_each_entry(repo: Path) -> None:
@@ -36,8 +33,7 @@ def test_provenance_needs_an_entry_for_each_file_and_a_file_for_each_entry(repo:
     assert check_provenance(assets) == []
     (assets / "screenshots/extra.png").write_bytes(b"x")
     (assets / "SOURCES.yaml").write_text(
-        (assets / "SOURCES.yaml").read_text()
-        + "- file: external/logo.svg\n  source: x\n  captured: 2026-10-20\n"
+        (assets / "SOURCES.yaml").read_text() + "- file: external/logo.svg\n  source: x\n  captured: 2026-10-20\n"
     )
     messages = errors(check_provenance(assets))
     assert "no SOURCES.yaml entry" in messages
@@ -79,16 +75,12 @@ def test_the_built_sample_passes(built: Path, monkeypatch: pytest.MonkeyPatch) -
         assert target_issues(built, name, monkeypatch) == []
 
 
-def test_a_forbidden_string_and_a_page_limit_fail(
-    built: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_a_forbidden_string_and_a_page_limit_fail(built: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     doc = built / DOC
     original = (doc / "doc.yaml").read_text()
     try:
         (doc / "doc.yaml").write_text(
-            original.replace('forbidden: ["secret-repo"]', 'forbidden: ["Introduction"]').replace(
-                "max: 2", "max: 0"
-            )
+            original.replace('forbidden: ["secret-repo"]', 'forbidden: ["Introduction"]').replace("max: 2", "max: 0")
         )
         messages = target_issues(built, "paper", monkeypatch)
         assert "forbidden string 'Introduction'" in messages
@@ -116,9 +108,7 @@ def test_images_in_comments_and_other_targets_are_not_checked(repo: Path) -> Non
     (doc / "src/report.md").write_text("Text.\n<!-- ![x](assets/figures/nope.png) -->\n")
     tex = doc / "src/paper/main.tex"
     tex.write_text(
-        tex.read_text().replace(
-            r"\begin{document}", "\\begin{document}\n% \\includegraphics{assets/figures/nope.pdf}"
-        )
+        tex.read_text().replace(r"\begin{document}", "\\begin{document}\n% \\includegraphics{assets/figures/nope.pdf}")
     )
     manifest = load_manifest(doc)
     for name in ("report", "paper", "linkedin"):

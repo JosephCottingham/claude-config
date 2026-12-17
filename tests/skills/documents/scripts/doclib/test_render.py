@@ -1,5 +1,4 @@
 import pytest
-
 from doclib.render import RenderError, placeholders, render
 
 FACTS = {

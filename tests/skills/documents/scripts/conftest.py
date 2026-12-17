@@ -1,3 +1,4 @@
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -8,6 +9,9 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[4]
 SCRIPTS = ROOT / "skills/documents/scripts"
 sys.path.insert(0, str(SCRIPTS))
+
+HAS_TECTONIC = shutil.which("tectonic") is not None or (Path.home() / ".local/bin/tectonic").exists()
+needs_tectonic = pytest.mark.skipif(not HAS_TECTONIC, reason="tectonic is not installed; see scripts/ec2-bootstrap.sh")
 
 FACTS_SCRIPT = """
 from doclib.facts import Facts, num
@@ -152,9 +156,7 @@ def make_sample(repo: Path) -> Path:
 
 
 def run_doc(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [sys.executable, str(SCRIPTS / "doc.py"), *args], cwd=repo, capture_output=True, text=True
-    )
+    return subprocess.run([sys.executable, str(SCRIPTS / "doc.py"), *args], cwd=repo, capture_output=True, text=True)
 
 
 @pytest.fixture
@@ -166,6 +168,8 @@ def repo(tmp_path: Path) -> Path:
 @pytest.fixture(scope="module")
 def built(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """A sample repo with all targets built once, shared by the read-only tests of a module."""
+    if not HAS_TECTONIC:
+        pytest.skip("tectonic is not installed; see scripts/ec2-bootstrap.sh")
     root = tmp_path_factory.mktemp("built")
     make_sample(root)
     result = run_doc(root, "build", "docs/documents/sample")

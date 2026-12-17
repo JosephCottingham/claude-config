@@ -21,7 +21,6 @@ from collections.abc import Callable
 from pathlib import Path
 
 import yaml
-
 from doclib.checks import (
     Issue,
     check_facts,
@@ -55,9 +54,7 @@ REPO_ASSETS = Path("docs/assets")
 
 def step_env(manifest: Manifest) -> dict[str, str]:
     env = dict(os.environ)
-    env["PYTHONPATH"] = os.pathsep.join(
-        p for p in (str(SCRIPTS_DIR), env.get("PYTHONPATH", "")) if p
-    )
+    env["PYTHONPATH"] = os.pathsep.join(p for p in (str(SCRIPTS_DIR), env.get("PYTHONPATH", "")) if p)
     env["DOC_DIR"] = str(manifest.root.resolve())
     return env
 
@@ -88,9 +85,7 @@ def input_digest(manifest: Manifest, target: Target, build: Path) -> str:
     assets = manifest.root / "assets"
     named: list[tuple[str, Path]] = [(str(p.relative_to(build)), p) for p in sources]
     if assets.exists():
-        named += [
-            (f"assets/{p.relative_to(assets)}", p) for p in sorted(assets.rglob("*")) if p.is_file()
-        ]
+        named += [(f"assets/{p.relative_to(assets)}", p) for p in sorted(assets.rglob("*")) if p.is_file()]
     named += [(f"uses/{alias}", path) for alias, path in sorted(manifest.uses.items())]
     named += [(f"template/{p.name}", p) for p in template_files(target)]
     for name, path in named:
@@ -131,11 +126,7 @@ def cmd_build(args: argparse.Namespace) -> int:
         build = prepare(manifest, target, facts)
         digest = input_digest(manifest, target, build)
         outputs = expected_outputs(manifest, target)
-        if (
-            not args.force
-            and stamps.get(target.name) == digest
-            and all(p.exists() for p in outputs)
-        ):
+        if not args.force and stamps.get(target.name) == digest and all(p.exists() for p in outputs):
             print(f"{target.name}: up to date")
             continue
         stamps[target.name] = digest
@@ -160,9 +151,7 @@ def cmd_check(args: argparse.Namespace) -> int:
             issues.append(Issue("error", target.name, str(error)))
             continue
         if stamps.get(target.name) != input_digest(manifest, target, build):
-            issues.append(
-                Issue("error", target.name, "the outputs are stale or missing; run doc.py build")
-            )
+            issues.append(Issue("error", target.name, "the outputs are stale or missing; run doc.py build"))
         issues += check_target(manifest, target, build, expected_outputs(manifest, target))
     issues += run_commands(manifest, manifest.checks, step_env(manifest), "checks")
     return report(issues)
@@ -171,9 +160,7 @@ def cmd_check(args: argparse.Namespace) -> int:
 def cmd_qa(args: argparse.Namespace) -> int:
     manifest = load_manifest(Path(args.dir))
     for target in selected(manifest, args.target):
-        for image in render_pages(
-            expected_outputs(manifest, target), manifest.cache("qa", target.name)
-        ):
+        for image in render_pages(expected_outputs(manifest, target), manifest.cache("qa", target.name)):
             print(image)
     return 0
 
@@ -185,12 +172,7 @@ def cmd_new(args: argparse.Namespace) -> int:
         sys.exit(f"no scaffold {args.kind!r}; kinds: {sorted(p.name for p in SCAFFOLDS.iterdir())}")
     if dest.exists() and any(dest.iterdir()):
         sys.exit(f"{dest} exists and is not empty")
-    author = (
-        subprocess.run(
-            ["git", "config", "user.name"], capture_output=True, text=True
-        ).stdout.strip()
-        or "Author"
-    )
+    author = subprocess.run(["git", "config", "user.name"], capture_output=True, text=True).stdout.strip() or "Author"
     values = {
         "__TITLE__": args.title or dest.name,
         "__AUTHOR__": author,
@@ -227,19 +209,9 @@ def cmd_asset(args: argparse.Namespace) -> int:
         "source": args.source,
         "captured": datetime.date.today().isoformat(),
     }
-    entry.update(
-        {
-            k: v
-            for k, v in (("tool", args.tool), ("note", args.note), ("license", args.license))
-            if v
-        }
-    )
+    entry.update({k: v for k, v in (("tool", args.tool), ("note", args.note), ("license", args.license)) if v})
     entries.append(entry)
-    sources.write_text(
-        yaml.safe_dump(
-            sorted(entries, key=lambda e: e["file"]), sort_keys=False, allow_unicode=True
-        )
-    )
+    sources.write_text(yaml.safe_dump(sorted(entries, key=lambda e: e["file"]), sort_keys=False, allow_unicode=True))
     print(f"{dest} recorded in {sources}")
     return 0
 
@@ -264,9 +236,7 @@ def main() -> int:
         p.add_argument("dir")
         p.add_argument("--target")
         if name == "build":
-            p.add_argument(
-                "--skip-steps", action="store_true", help="reuse build/facts.json and the figures"
-            )
+            p.add_argument("--skip-steps", action="store_true", help="reuse build/facts.json and the figures")
             p.add_argument(
                 "--force",
                 action="store_true",
@@ -283,16 +253,12 @@ def main() -> int:
     p.add_argument("dir")
     p.add_argument("file")
     p.add_argument("--kind", choices=["screenshot", "external"], required=True)
-    p.add_argument(
-        "--source", required=True, help="where it comes from: a URL, an app state, a document"
-    )
+    p.add_argument("--source", required=True, help="where it comes from: a URL, an app state, a document")
     p.add_argument("--name", help="the file name in the assets folder")
     p.add_argument("--tool", help="how it was captured, for example chrome-devtools MCP")
     p.add_argument("--note", help="crop, redaction, or other edits")
     p.add_argument("--license", help="the license of an external file")
-    p.add_argument(
-        "--repo", action="store_true", help="add it to docs/assets/ instead of the document"
-    )
+    p.add_argument("--repo", action="store_true", help="add it to docs/assets/ instead of the document")
     p.set_defaults(func=cmd_asset)
     p = sub.add_parser("layouts", help="list the layouts and placeholders of a PowerPoint template")
     p.add_argument("template")
