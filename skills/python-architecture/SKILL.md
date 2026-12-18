@@ -1279,6 +1279,20 @@ directly.
   are unrelated, they belong in separate modules or separate classes.
 - Watch for overextended classes too. A class that owns adapter creation,
   graph setup, processing, and cleanup should be split into collaborators.
+- **No shims inside the package.** A shim is a standalone function that
+  wraps a class method and adds no logic — it exists only to avoid updating
+  callers. Shims add an indirection layer that hides the real dependency,
+  doubles the maintenance surface (update the method and the shim), and
+  gives readers two paths to the same behavior with no way to know which
+  one is correct. When the callers live in the same repo, update them
+  directly and delete the wrapper.
+- Shims are acceptable in exactly two situations:
+  1. **Published libraries with external consumers** who depend on the old
+     API. The shim gives them a deprecation window to migrate.
+  2. **Scratch scripts and notebooks** where a one-liner helper wraps a
+     verbose class instantiation for quick iteration. These live outside
+     the package, never ship, and exist only to save keystrokes during
+     exploration.
 
 ### Common violations
 
@@ -1287,6 +1301,19 @@ directly.
 - A handler that is a bare function receiving 6 arguments. Wrap it in a
   class with constructor injection.
 - A "service" module that is just functions. Use a Service class.
+- Shim functions that wrap a class method with no added logic:
+  ```python
+  # Bad — shim hides the real dependency and doubles the maintenance surface
+  class DataCurator:
+      def curate_commonvoice(self, path: Path) -> CurationResult:
+          ...
+
+  # This shim exists only to avoid updating callers — delete it
+  def curate_commonvoice(path: Path) -> CurationResult:
+      return DataCurator().curate_commonvoice(path)
+  ```
+  The fix: update the callers to use `DataCurator` directly, delete the
+  shim, and keep one path to every behavior.
 
 ---
 
