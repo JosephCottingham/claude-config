@@ -986,6 +986,17 @@ from package_name.types import InputModel, OutputModel
 from package_name.config import PackageConfig
 \```
 
+## CLI
+
+\```bash
+uv run package-name <command> [options]
+\```
+
+| Command | Description |
+|---------|-------------|
+| `command-one` | What it does |
+| `command-two --flag` | What it does |
+
 ## Key Modules
 
 - `module.py` -- Description of what it does
@@ -995,6 +1006,10 @@ from package_name.config import PackageConfig
 
 other-package, cli, api
 ```
+
+Include the **CLI** section when the package registers CLI commands in
+`[project.scripts]`. Omit it for library-only packages that expose no
+commands.
 
 **Example (from DHS-CBP extractor):**
 
@@ -1022,6 +1037,50 @@ from extractor.config import ExtractorSettings
 ## Used By
 
 processor, eval, search-agent
+```
+
+**Example with CLI (wakeword training package):**
+
+```markdown
+# Wakeword
+
+Wake word model training, data pipeline, and experiment management.
+
+## Public API
+
+\```python
+from wakeword.train.trainer import Trainer
+from wakeword.augment.pipeline import AugmentationPipeline
+from wakeword.experiment.runner import ExperimentRunner
+from wakeword.data.manifest import Manifest
+\```
+
+## CLI
+
+\```bash
+uv run wakeword <command> [options]
+\```
+
+| Command | Description |
+|---------|-------------|
+| `train --config path/to/config.yaml` | Train a wake word model |
+| `dataset curate --source raw/ --out processed/` | Curate a training dataset |
+| `experiment run --config sweep.yaml` | Run an experiment sweep |
+| `experiment compare exp-1 exp-2` | Compare two experiment results |
+| `quantize --model path/to/model.pt` | Export a quantized model |
+
+## Key Modules
+
+- `augment/` -- Audio augmentation transforms
+- `data/` -- Dataset management, manifests, curation
+- `features/` -- Feature extraction (mel, pcen, vad)
+- `train/` -- Training loop, callbacks, model export
+- `experiment/` -- Experiment tracking and comparison
+- `cli.py` -- CLI entry point
+
+## Used By
+
+wakeword-eval, sagemaker, app
 ```
 
 The "Public API" section is the single source of truth for how other
