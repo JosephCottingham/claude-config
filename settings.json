@@ -3,7 +3,8 @@
     "allow": [
       "mcp__strands-agents__*",
       "mcp__aws-docs__*",
-      "mcp__aws-iac-docs__*"
+      "mcp__aws-iac-docs__*",
+      "mcp__shadcn__*"
     ]
   }
 }
