@@ -86,6 +86,10 @@
       "env": {
         "MOBILEBUILDMCP_SENTRY_DISABLED": "true"
       }
+    },
+    "consensus": {
+      "type": "http",
+      "url": "https://mcp.consensus.app/mcp"
     }
   }
 }
