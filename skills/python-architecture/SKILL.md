@@ -497,13 +497,28 @@ packages/
 `domain/` maps to L2 internals, `service_layer/` to L3 orchestration
 within the package, and `implementations/` holds the adapters.
 
-### Domain-driven subdirectories within a package
+### Common violations
+
+- Handler logic mixed into ML model packages.
+- Infrastructure importing domain types that pull in ML frameworks.
+- Evaluation packages that also serve as the API.
+
+---
+
+## Guideline 8 — Internal package organization
 
 When a package represents a domain (ML training, data processing, entity
-extraction), split it by **concern**, not by technical layer. Each
-subdirectory groups the modules that belong to one aspect of the domain.
+extraction), split it by **concern** into subdirectories. Each subdirectory
+groups the modules that belong to one aspect of the domain. Do not leave a
+package as a flat list of 20+ modules.
 
-**Example — wakeword training package (HS-One):**
+### Split by domain concern, not by technical layer
+
+Organize subdirectories around what the code does in the domain, not around
+generic technical categories. `augment/` is better than
+`utils/augmentation/`. `engines/` is better than `helpers/extraction/`.
+
+### Example — wakeword training package (HS-One)
 
 ```
 packages/
@@ -525,7 +540,7 @@ packages/
         threshold.py
 ```
 
-**Example — extraction package (DHS-CBP):**
+### Example — extraction package (DHS-CBP)
 
 ```
 packages/
@@ -549,7 +564,7 @@ packages/
         config.py
 ```
 
-**Common subdirectory names:**
+### Common subdirectory names
 
 | Name | Purpose |
 |------|---------|
@@ -565,24 +580,25 @@ packages/
 | `interfaces/` | ABC or Protocol definitions (ports) |
 | `implementations/` | Concrete adapters (local, cloud) |
 
-**Rules for subdirectories:**
+### Rules
 
-- Split by domain concern, not by technical layer. `augment/` is better than
-  `utils/augmentation/`.
+- Split by domain concern, not by technical layer.
 - Each subdirectory gets its own `__init__.py` with `__all__` re-exports.
 - Keep subdirectories focused. If a subdirectory grows beyond 8–10 modules,
   consider whether it represents two concerns.
+- A flat package with 20+ modules and no subdirectories needs splitting.
 
 ### Common violations
 
-- Handler logic mixed into ML model packages.
-- Infrastructure importing domain types that pull in ML frameworks.
-- Evaluation packages that also serve as the API.
-- A flat package with 20+ modules and no subdirectories. Split by concern.
+- A single `utils.py` or `helpers/` directory that holds unrelated code from
+  multiple concerns.
+- Subdirectories named by technical layer (`controllers/`, `services/`,
+  `repositories/`) when the package is a single domain. Use domain names.
+- No `__init__.py` re-exports — consumers must know the internal file layout.
 
 ---
 
-## Guideline 8 — Handler patterns
+## Guideline 9 — Handler patterns
 
 Each handler type follows its own established pattern.
 
@@ -859,7 +875,7 @@ members when possible.
 
 ---
 
-## Guideline 9 — Configuration approach
+## Guideline 10 — Configuration approach
 
 ### Rules
 
@@ -884,7 +900,7 @@ members when possible.
 
 ---
 
-## Guideline 10 — Import conventions
+## Guideline 11 — Import conventions
 
 ### Rules
 
@@ -1014,7 +1030,7 @@ the README. When you consume a package, read its README first.
 
 ---
 
-## Guideline 11 — Testing structure
+## Guideline 12 — Testing structure
 
 ### Rules
 
@@ -1038,7 +1054,7 @@ the README. When you consume a package, read its README first.
 
 ---
 
-## Guideline 12 — Tooling and quality gates
+## Guideline 13 — Tooling and quality gates
 
 ### Rules
 
@@ -1065,7 +1081,7 @@ the README. When you consume a package, read its README first.
 
 ---
 
-## Guideline 13 — Classes over loose functions
+## Guideline 14 — Classes over loose functions
 
 Group related behavior into classes. Do not scatter standalone functions
 across a module. A file full of unrelated functions is hard to navigate,
@@ -1215,7 +1231,7 @@ directly.
 
 ---
 
-## Guideline 14 — Repository pattern for local and cloud storage
+## Guideline 15 — Repository pattern for local and cloud storage
 
 Every external storage dependency (filesystem, S3, DynamoDB, SQLite,
 PostgreSQL) is accessed through a Repository or Store interface. This enables
@@ -1430,27 +1446,89 @@ def get_job_status_saver(config: ProcessorConfig) -> JobStatusSaver:
 
 ---
 
-## Guideline 15 — Standard data and docs organization
+## Guideline 16 — Standard data and docs organization
 
 Every repo uses a consistent top-level directory structure for data and
-documentation.
+documentation. The `data/` directory follows a standard taxonomy. Every
+versioned artifact (model weights, eval results, datasets) includes a
+version identifier so runs are reproducible.
 
 ### `data/` directory (repo root)
 
 ```
 data/
-  raw/          # unprocessed inputs (gitignored if large)
-  processed/    # transformed or cleaned data
-  results/      # outputs from pipeline runs
-  schema/       # JSON schemas, validation specs
-  prompts/      # prompt templates (if LLM-based)
-  models/       # model artifacts and weights (gitignored)
-  cache/        # runtime cache (gitignored)
+  raw/              # unprocessed inputs (gitignored if large)
+  processed/        # transformed or cleaned data
+  datasets/         # curated datasets ready for training or eval
+  models/           # model artifacts and weights (gitignored)
+  results/          # outputs from pipeline and eval runs
+  prompts/          # prompt templates (if LLM-based)
+  schema/           # JSON schemas, validation specs
+  cache/            # runtime cache (gitignored)
 ```
 
 Not every project needs every subdirectory. Use only the ones that apply.
 Add a `.gitkeep` file in tracked empty directories so the structure survives
 cloning.
+
+### Versioning convention
+
+Every artifact that changes over time gets a versioned subdirectory. Use a
+consistent naming scheme so it is clear which version produced which result.
+
+**Model artifacts:**
+
+```
+data/models/
+  nllb-unterm-lora/
+    v1/                     # first trained version
+    v2/                     # retrained with new data
+  seamless-m4t-v2/
+    v1/
+```
+
+Name the version directory `v1`, `v2`, etc. When a model version is tied
+to a specific training run, include the date:
+`v3-2026-12-15/`.
+
+**Eval results:**
+
+```
+data/results/
+  eval-2026-12-10/          # eval run with date
+    scores.json
+    report.md
+    config.yaml             # the config that produced this run
+  eval-2026-12-15/
+    scores.json
+    report.md
+    config.yaml
+  ablation/
+    v1-baseline/
+    v2-larger-context/
+```
+
+Always include the config or a reference to the commit that produced the
+run. Without it the result is not reproducible.
+
+**Datasets:**
+
+```
+data/datasets/
+  training-v1/              # versioned training set
+  training-v2/              # updated with new samples
+  eval-golden/              # stable eval set (rarely changes)
+  eval-golden-v2/           # when it does change, version it
+```
+
+**Naming rules for versioned directories:**
+
+| Artifact | Naming pattern | Examples |
+|----------|---------------|----------|
+| Model weights | `<model-name>/v<N>` or `<model-name>/v<N>-<YYYY-MM-DD>` | `nllb/v2`, `kokoro/v1-2026-11-01` |
+| Eval results | `eval-<YYYY-MM-DD>` or `<experiment-name>/v<N>` | `eval-2026-12-15`, `ablation/v2` |
+| Datasets | `<purpose>-v<N>` | `training-v1`, `eval-golden-v2` |
+| Experiment sweeps | `sweep-<YYYY-MM-DD>` or `<sweep-name>/` | `sweep-2026-12-10` |
 
 ### `docs/` directory (repo root)
 
@@ -1486,8 +1564,12 @@ packages/
 - Every repo has a `docs/` directory with an `INDEX.md` entry point.
 - Use `data/` for project-level data. Use `tests/data/` within each package
   for test fixtures.
+- Version every artifact that changes over time: model weights, eval results,
+  datasets, experiment sweeps. Use `v<N>` or `<YYYY-MM-DD>` naming.
+- Always save the config alongside the result. A result without its config
+  is not reproducible.
 - Gitignore large data files, model weights, and cache directories. Track
-  schemas and prompt templates.
+  schemas, prompt templates, and small config files.
 - Do not put code in `data/` or `docs/`. Scripts live in `scripts/` or in
   a package.
 
@@ -1497,6 +1579,12 @@ packages/
 - Test data mixed into `data/` at the root instead of in `tests/data/`
   within each package.
 - No `INDEX.md` — a contributor cannot find the right document.
+- Eval results dumped with no version or date — impossible to tell which
+  model or config produced them.
+- Model weights saved with no version directory — overwritten on each
+  training run with no history.
+- Dataset updated in place with no version — cannot reproduce earlier
+  training runs.
 
 ---
 
@@ -1543,8 +1631,12 @@ Use **PARTIAL** when adoption is mixed across the codebase.
 28. [ ] All public interfaces are importable from the package root or one
        level deep. No deep import chains.
 29. [ ] The repo has a `docs/` directory with an `INDEX.md` entry point.
-30. [ ] Project-level data lives in `data/` with clear subdirectories. Test
-       data lives in `tests/data/` within each package.
+30. [ ] Packages with 10+ modules are split into domain-driven subdirectories.
+31. [ ] Project-level data lives in `data/` with the standard taxonomy
+       (raw, processed, datasets, models, results, prompts, schema, cache).
+32. [ ] Model weights, eval results, datasets, and experiment sweeps use
+       versioned subdirectories (`v<N>` or `<YYYY-MM-DD>`).
+33. [ ] Every result directory includes the config that produced it.
 
 ---
 
