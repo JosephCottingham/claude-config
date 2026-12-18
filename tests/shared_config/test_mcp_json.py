@@ -16,15 +16,9 @@ def package_argument(args: list[str]) -> str:
     return next(arg for arg in args if not arg.startswith("-"))
 
 
-STDIO_KEYS = {"type", "command", "args", "env"}
-HTTP_KEYS = {"type", "url"}
-
-
 @pytest.mark.parametrize("name", sorted(MCP))
 def test_every_server_that_downloads_code_is_pinned(name: str) -> None:
     server = MCP[name]
-    if "command" not in server:
-        pytest.skip("no local command to pin")
     if server["command"] not in RUNNERS:
         pytest.skip("not a package runner")
     package = package_argument(server["args"])
@@ -32,12 +26,6 @@ def test_every_server_that_downloads_code_is_pinned(name: str) -> None:
 
 
 @pytest.mark.parametrize("name", sorted(MCP))
-def test_every_server_has_valid_transport(name: str) -> None:
-    server = MCP[name]
-    transport = server.get("type", "stdio")
-    if transport == "http":
-        assert set(server) == HTTP_KEYS, f"{name} has unexpected keys for http transport"
-        assert server["url"].startswith("https://"), f"{name} http url must use https"
-    else:
-        assert transport == "stdio"
-        assert set(server) <= STDIO_KEYS, f"{name} has unexpected keys for stdio transport"
+def test_every_server_is_stdio_with_known_keys(name: str) -> None:
+    assert set(MCP[name]) <= {"type", "command", "args", "env"}
+    assert MCP[name].get("type", "stdio") == "stdio"
