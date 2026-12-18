@@ -186,7 +186,135 @@ packages/
 
 ---
 
-## Guideline 4 — ABC or Protocol interfaces for pluggable components
+## Guideline 4 — Composition over inheritance
+
+Prefer composition (injecting a collaborator through the constructor) over
+inheritance for code reuse. Use inheritance only for two purposes:
+
+1. Defining a polymorphic interface (ABC or Protocol).
+2. Sharing small, concrete helper methods across implementations of that
+   interface (ABC with helper methods).
+
+### What composition looks like
+
+The class receives its dependency as a constructor argument. The dependency
+is typed as an interface, not a concrete class.
+
+```python
+# packages/extractor/src/extractor/engine.py
+from typing import Protocol
+from extractor.types import ExtractionResult
+from PIL import Image
+
+class ExtractionEngine(Protocol):
+    """Interface for extraction backends."""
+    def extract(self, image: Image.Image) -> ExtractionResult: ...
+```
+
+```python
+# packages/extractor/src/extractor/extractor.py
+from extractor.engine import ExtractionEngine
+
+class Extractor:
+    """Delegates extraction to a composed engine."""
+
+    def __init__(self, engine: ExtractionEngine) -> None:
+        self.engine = engine
+
+    def extract(self, image: Image.Image) -> ExtractionResult:
+        return self.engine.extract(image)
+```
+
+The `Extractor` does not inherit from anything. It receives its engine
+through composition. The engine can be a Bedrock backend, a SageMaker
+endpoint, or a local model — the `Extractor` does not know or care.
+
+### When inheritance is justified
+
+Use an ABC with concrete helper methods when every implementation needs the
+same shared behavior and that behavior operates on the same internal state.
+
+```python
+# packages/processor/src/processor/enrichment/base.py
+from abc import ABC, abstractmethod
+
+class BaseEnricher(ABC):
+    """Base class for entity enrichers with shared image helpers."""
+
+    def __init__(self, embedding_client: BedrockEmbeddingClient | None = None):
+        self._embedding_client = embedding_client
+
+    @property
+    @abstractmethod
+    def supported_entity_type(self) -> EntityType: ...
+
+    @abstractmethod
+    def enrich(self, context: EnrichmentContext) -> EntityDetail: ...
+
+    def _extract_crop(
+        self, image: Image.Image, bbox_coords: tuple[int, int, int, int]
+    ) -> Image.Image:
+        """Shared helper: crop an entity from the full image."""
+        ...
+
+    def _embed_crop(self, context: EnrichmentContext) -> list[float] | None:
+        """Shared helper: embed a cropped entity image."""
+        ...
+```
+
+Every enricher (`VehicleEnricher`, `FirearmEnricher`, `AnimalEnricher`)
+inherits `BaseEnricher` to get the shared crop and embed helpers. This is
+justified because the helpers operate on the same `_embedding_client` state
+that the base class owns.
+
+### Composition via factory
+
+A factory class composes the enrichers and routes by entity type at runtime:
+
+```python
+class EnricherFactory:
+    def __init__(self, config: EnrichmentConfig, ...):
+        self.enrichers: dict[EntityType, BaseEnricher] = {}
+        self._register_enrichers()
+
+    def _register_enrichers(self) -> None:
+        if self.config.enable_vehicle_enrichment:
+            self.enrichers[EntityType.VEHICLE] = VehicleEnricher(...)
+        ...
+
+    def enrich(self, entity: Entity, image: Image.Image, ...) -> EntityDetail:
+        enricher = self.enrichers.get(entity.entity_type)
+        return enricher.enrich(context) if enricher else DefaultEntityDetail()
+```
+
+### Rules
+
+- Prefer composition for code reuse. A class that needs behavior from another
+  class should receive it as a constructor argument, not inherit from it.
+- Use inheritance only for polymorphism (ABC/Protocol) or for sharing small
+  concrete helper methods in a base class.
+- Maximum inheritance depth: 2 levels (interface → concrete). Deeper
+  hierarchies are a design smell.
+- Never use mixins or multiple inheritance for behavior sharing.
+- If a base class has more than 3–4 shared concrete methods, consider
+  extracting those into a composed helper class instead.
+- A factory or registry that routes to implementations is composition, not
+  inheritance. Use it when dispatch logic is needed.
+
+### Common violations
+
+- Inheriting from a concrete class to reuse its methods instead of composing
+  it.
+- A base class with 10+ methods where subclasses only override 2. That base
+  class is doing too much.
+- Multiple inheritance or mixins to bolt on logging, validation, or caching.
+  Use a composed decorator or wrapper instead.
+- A deep class hierarchy (3+ levels) where each level adds a few methods.
+  Flatten it into composition.
+
+---
+
+## Guideline 5 — ABC or Protocol interfaces for pluggable components
 
 Define interfaces where multiple implementations exist or will exist. Place
 the interface in the shared or domain package. Place each implementation in
@@ -219,6 +347,13 @@ class NLLBModel(TranslationModel):
         ...
 ```
 
+### When to use ABC vs Protocol
+
+| Use this | When | Examples |
+|----------|------|----------|
+| **Protocol** | Small contract (1–3 methods), no shared behavior, no `isinstance` dispatch needed, structural typing suffices | `ExtractionEngine`, `Store`, `AudioTransform` |
+| **ABC** | Implementations share concrete helper methods in the base class, or a factory needs `isinstance` dispatch, or you want a default method implementation | `BaseEnricher` (shared crop/embed helpers), `TranslationModel` (default `translate_batch()`) |
+
 ### Rules
 
 - Use `ABC` with `@abstractmethod` when you control the interface and want
@@ -236,7 +371,7 @@ class NLLBModel(TranslationModel):
 
 ---
 
-## Guideline 5 — Constructor injection with a composition root
+## Guideline 6 — Constructor injection with a composition root
 
 Wire dependencies through constructor arguments. Centralize all wiring in a
 single composition-root module (typically `factories.py` or the application's
@@ -297,7 +432,7 @@ never picks which adapter to use — the composition root does.
 
 ---
 
-## Guideline 6 — Layer separation
+## Guideline 7 — Layer separation
 
 Every project follows a layered dependency flow. Upper layers depend on lower
 layers. Lower layers never import from upper layers.
@@ -362,15 +497,92 @@ packages/
 `domain/` maps to L2 internals, `service_layer/` to L3 orchestration
 within the package, and `implementations/` holds the adapters.
 
+### Domain-driven subdirectories within a package
+
+When a package represents a domain (ML training, data processing, entity
+extraction), split it by **concern**, not by technical layer. Each
+subdirectory groups the modules that belong to one aspect of the domain.
+
+**Example — wakeword training package (HS-One):**
+
+```
+packages/
+  wakeword/
+    src/
+      wakeword/
+        augment/        # audio augmentation transforms
+        data/           # dataset management, manifests, curation
+        features/       # feature extraction (mel, pcen, vad, embeddings)
+        train/          # training loop, callbacks, export
+          models/       # model architectures (cnn1d, dnn, gru, lstm)
+        experiment/     # experiment tracking, ablation, comparison
+        compat/         # backward compatibility helpers
+        cli.py          # CLI entry point
+      wakeword_eval/    # separate distribution in same member
+        suites/         # test suites by type (isolated, continuous, false_alarm)
+        metrics.py
+        scorer.py
+        threshold.py
+```
+
+**Example — extraction package (DHS-CBP):**
+
+```
+packages/
+  extractor/
+    src/
+      extractor/
+        engines/        # backend implementations (bedrock, sagemaker, local)
+        engine.py       # ExtractionEngine Protocol
+        extractor.py    # main Extractor class (composes an engine)
+        config.py
+        types.py
+  processor/
+    src/
+      processor/
+        enrichment/     # enricher implementations by entity type
+          base.py       # BaseEnricher ABC
+          enricher_factory.py
+          vehicle_enricher.py
+          firearm_enricher.py
+        types.py
+        config.py
+```
+
+**Common subdirectory names:**
+
+| Name | Purpose |
+|------|---------|
+| `augment/` | Data augmentation transforms |
+| `data/` | Dataset management, manifests, loaders |
+| `features/` | Feature extraction and preprocessing |
+| `train/` | Training loop, callbacks, export |
+| `models/` | Model architectures or model implementations |
+| `engines/` | Backend implementations for a Protocol |
+| `enrichment/` | Post-processing enrichment by type |
+| `experiment/` | Experiment tracking and comparison |
+| `suites/` | Evaluation or test suites |
+| `interfaces/` | ABC or Protocol definitions (ports) |
+| `implementations/` | Concrete adapters (local, cloud) |
+
+**Rules for subdirectories:**
+
+- Split by domain concern, not by technical layer. `augment/` is better than
+  `utils/augmentation/`.
+- Each subdirectory gets its own `__init__.py` with `__all__` re-exports.
+- Keep subdirectories focused. If a subdirectory grows beyond 8–10 modules,
+  consider whether it represents two concerns.
+
 ### Common violations
 
 - Handler logic mixed into ML model packages.
 - Infrastructure importing domain types that pull in ML frameworks.
 - Evaluation packages that also serve as the API.
+- A flat package with 20+ modules and no subdirectories. Split by concern.
 
 ---
 
-## Guideline 7 — Handler patterns
+## Guideline 8 — Handler patterns
 
 Each handler type follows its own established pattern.
 
@@ -606,7 +818,7 @@ members when possible.
 
 ---
 
-## Guideline 8 — Configuration approach
+## Guideline 9 — Configuration approach
 
 ### Rules
 
@@ -631,7 +843,7 @@ members when possible.
 
 ---
 
-## Guideline 9 — Import conventions
+## Guideline 10 — Import conventions
 
 ### Rules
 
@@ -660,9 +872,108 @@ members when possible.
 - Cross-package imports use the package name as installed by the workspace
   (e.g. `from shared.types import ...`, not from a file path).
 
+### Shallow imports
+
+Expose all key interfaces at the package root or one level deep. External
+consumers should never need a deep import chain.
+
+```python
+# Good — shallow imports (root or one level deep)
+from extractor import Extractor
+from extractor.engine import ExtractionEngine
+from extractor.types import ExtractionResult
+from processor.enrichment import BaseEnricher
+
+# Bad — deep import chain
+from extractor.engines.bedrock.vision import BedrockVisionEngine
+from processor.enrichment.vehicle.detail import VehicleDetailExtractor
+```
+
+Re-export key interfaces in `__init__.py` files so that the shallow path
+works:
+
+```python
+# packages/extractor/src/extractor/__init__.py
+from extractor.extractor import Extractor
+from extractor.engine import ExtractionEngine
+
+__all__ = ["Extractor", "ExtractionEngine"]
+```
+
+```python
+# packages/processor/src/processor/enrichment/__init__.py
+from processor.enrichment.base import BaseEnricher
+from processor.enrichment.enricher_factory import EnricherFactory
+
+__all__ = ["BaseEnricher", "EnricherFactory"]
+```
+
+### Package README convention
+
+Every workspace member MUST have a `README.md` that documents the public
+API. Agents read this README before they write import statements. This
+prevents agents from creating new interfaces when one already exists.
+
+**Required sections:**
+
+```markdown
+# Package Name
+
+One-paragraph description of what this package does.
+
+## Public API
+
+\```python
+from package_name import ClassName
+from package_name.types import InputModel, OutputModel
+from package_name.config import PackageConfig
+\```
+
+## Key Modules
+
+- `module.py` -- Description of what it does
+- `subdir/` -- Description of what this subdirectory contains
+
+## Used By
+
+other-package, cli, api
+```
+
+**Example (from DHS-CBP extractor):**
+
+```markdown
+# Extractor
+
+Entity extraction engines for the scanning system.
+
+## Public API
+
+\```python
+from extractor import Extractor, ExtractionEngine
+from extractor.types import ExtractionResult, Entity, EntityType
+from extractor.config import ExtractorSettings
+\```
+
+## Key Modules
+
+- `extractor.py` -- Main Extractor class with unified extraction interface
+- `engine.py` -- ExtractionEngine Protocol
+- `engines/` -- Backend implementations (bedrock, sagemaker, local)
+- `config.py` -- ExtractorSettings configuration
+- `types.py` -- Extraction result types
+
+## Used By
+
+processor, eval, search-agent
+```
+
+The "Public API" section is the single source of truth for how other
+packages import from this one. When you add a new public interface, update
+the README. When you consume a package, read its README first.
+
 ---
 
-## Guideline 10 — Testing structure
+## Guideline 11 — Testing structure
 
 ### Rules
 
@@ -686,7 +997,7 @@ members when possible.
 
 ---
 
-## Guideline 11 — Tooling and quality gates
+## Guideline 12 — Tooling and quality gates
 
 ### Rules
 
@@ -713,7 +1024,7 @@ members when possible.
 
 ---
 
-## Guideline 12 — Classes over loose functions
+## Guideline 13 — Classes over loose functions
 
 Group related behavior into classes. Do not scatter standalone functions
 across a module. A file full of unrelated functions is hard to navigate,
@@ -863,7 +1174,7 @@ directly.
 
 ---
 
-## Guideline 13 — Repository pattern for local and cloud storage
+## Guideline 14 — Repository pattern for local and cloud storage
 
 Every external storage dependency (filesystem, S3, DynamoDB, SQLite,
 PostgreSQL) is accessed through a Repository or Store interface. This enables
@@ -1078,6 +1389,74 @@ def get_job_status_saver(config: ProcessorConfig) -> JobStatusSaver:
 
 ---
 
+## Guideline 15 — Standard data and docs organization
+
+Every repo uses a consistent top-level directory structure for data and
+documentation.
+
+### `data/` directory (repo root)
+
+```
+data/
+  raw/          # unprocessed inputs (gitignored if large)
+  processed/    # transformed or cleaned data
+  results/      # outputs from pipeline runs
+  schema/       # JSON schemas, validation specs
+  prompts/      # prompt templates (if LLM-based)
+  models/       # model artifacts and weights (gitignored)
+  cache/        # runtime cache (gitignored)
+```
+
+Not every project needs every subdirectory. Use only the ones that apply.
+Add a `.gitkeep` file in tracked empty directories so the structure survives
+cloning.
+
+### `docs/` directory (repo root)
+
+```
+docs/
+  INDEX.md              # documentation entry point — links to everything
+  adr/                  # Architecture Decision Records
+  architecture/         # system design diagrams, data flow
+  getting-started/      # quickstart guides, setup instructions
+  developer-guides/     # how-to guides for contributors
+  deployment/           # infra setup, configuration, troubleshooting
+  research/             # research notes, papers, experiment logs
+  assets/               # images, diagrams referenced by docs
+```
+
+### Test data
+
+Test data lives inside each package member at `tests/data/`, not in the
+root `data/` directory. This keeps test fixtures close to the tests that
+use them and avoids polluting the project-level data directory.
+
+```
+packages/
+  processor/
+    tests/
+      data/             # test fixtures for this package
+        sample_input.json
+        expected_output.json
+```
+
+### Rules
+
+- Every repo has a `docs/` directory with an `INDEX.md` entry point.
+- Use `data/` for project-level data. Use `tests/data/` within each package
+  for test fixtures.
+- Gitignore large data files, model weights, and cache directories. Track
+  schemas and prompt templates.
+- Do not put code in `data/` or `docs/`. Scripts live in `scripts/` or in
+  a package.
+
+### Common violations
+
+- Documentation scattered across the repo root as loose Markdown files.
+- Test data mixed into `data/` at the root instead of in `tests/data/`
+  within each package.
+- No `INDEX.md` — a contributor cannot find the right document.
+
 ---
 
 ## Checklist for auditing a codebase
@@ -1085,7 +1464,7 @@ def get_job_status_saver(config: ProcessorConfig) -> JobStatusSaver:
 Use this checklist when you review or restructure a project.
 
 Mark each item **PASS**, **PARTIAL**, **FAIL**, or **N/A**. Use **N/A** when
-the item does not apply (e.g. no cloud storage means items 22-24 are N/A).
+the item does not apply (e.g. no cloud storage means items 21–25 are N/A).
 Use **PARTIAL** when adoption is mixed across the codebase.
 
 1. [ ] Root `pyproject.toml` declares a uv workspace with members in a named
@@ -1116,6 +1495,15 @@ Use **PARTIAL** when adoption is mixed across the codebase.
 23. [ ] The composition root selects local vs cloud based on configuration.
 24. [ ] Domain code never imports `boto3` or cloud SDKs directly.
 25. [ ] Unit tests use local adapters or mocks, never real cloud calls.
+26. [ ] Composition is preferred over inheritance. Inheritance depth is at
+       most 2 levels (interface → concrete).
+27. [ ] Every workspace member has a `README.md` with Public API, Key
+       Modules, and Used By sections.
+28. [ ] All public interfaces are importable from the package root or one
+       level deep. No deep import chains.
+29. [ ] The repo has a `docs/` directory with an `INDEX.md` entry point.
+30. [ ] Project-level data lives in `data/` with clear subdirectories. Test
+       data lives in `tests/data/` within each package.
 
 ---
 
@@ -1133,5 +1521,7 @@ reference when applying this skill.
 | `OCR-Model-Eval` | Model handler pattern (`model_fn`/`predict_fn`), model-per-package isolation |
 | `Speech-To-Speech-Exploration` | Training/eval/data_manager/infra split, ADR practice |
 | `QuickGen-LLM-Eval` | Small workspace: eval + judge packages, Click CLI, Pydantic config |
-| `HS-One` | API + AI gateway + wakeword ML + infra, Protocol for audio transforms |
+| `HS-One` | API + AI gateway + wakeword ML + infra, Protocol for audio transforms, domain-driven subdirectories (augment/, data/, features/, train/) |
 | `metadata-harmonization` | FastAPI Depends, interface/implementation split, local/DynamoDB/S3 dual adapters |
+| `DHS-CBP-Unissant` | Composition over inheritance (Extractor + ExtractionEngine Protocol), BaseEnricher ABC with shared helpers, EnricherFactory, package READMEs with Public API sections |
+| `custom-wakeword-model` | Domain-driven subdirectories, `__init__.py` with `__all__` re-exports |

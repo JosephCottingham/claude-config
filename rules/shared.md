@@ -36,6 +36,18 @@
 - NEVER add a Co-Authored-By line or any co-author attribution in commit messages
 - NEVER run `cdk` directly — always deploy via the infra package CLI: `uv run infra deploy <args>`
 
+## PYTHON ARCHITECTURE FUNDAMENTALS
+
+- ALWAYS prefer composition over inheritance. Inject dependencies through the constructor. Use inheritance only for polymorphic interfaces (ABC/Protocol) or shared helper methods in a base class.
+- ALWAYS define an interface (ABC or Protocol) when multiple implementations exist or will exist. Wire concrete implementations in a single composition root (`factories.py` or `main.py`).
+- ALWAYS separate code by concern into subdirectories within a package. Use clear directory names: `engines/`, `interfaces/`, `implementations/`, `handlers/`, `models/`.
+- ALWAYS expose key interfaces at the package root `__init__.py`. Never require deep import chains (`package.module1.module2.module3`).
+- ALWAYS provide a local adapter alongside any cloud adapter. Local development must work without cloud credentials.
+- ALWAYS include a `README.md` in every workspace member that documents the Public API import paths, Key Modules, and Used By list.
+- NEVER import concrete implementations in domain code. Only the composition root picks which concrete class to use.
+- NEVER create cloud SDK clients (`boto3`, etc.) in domain code. Create them in adapter classes or the composition root.
+- Refer to the `python-architecture` skill for the full set of guidelines and the audit checklist.
+
 ## ARCHITECTURE DECISION RECORDS (ADR)
 
 After testing and confirming E2E working of a meaningful design decision, write a concise ADR in `docs/adr/<NNN>-<short-desc>.md`. Rules:
