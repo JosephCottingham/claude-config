@@ -619,34 +619,71 @@ async def lifespan(app: FastAPI):
 app = FastAPI(lifespan=lifespan)
 ```
 
-### Click / Typer CLI
+### Click / Typer CLI — distributed ownership
+
+Each package owns its own CLI commands. The root CLI entry point assembles
+subgroups from each package. Do not create a centralized `packages/cli/`
+package that imports from every other package.
+
+**Each package defines its own commands:**
 
 ```python
-# packages/cli/src/cli/main.py  (Click)
+# packages/wakeword/src/wakeword/cli.py
 import click
 
 @click.group()
-def cli() -> None:
-    """Project CLI."""
+def wakeword() -> None:
+    """Wake word training and data commands."""
 
-@cli.command()
+@wakeword.command()
 @click.option("--config", type=click.Path(exists=True))
-def run(config: str) -> None:
+def train(config: str) -> None:
+    from wakeword.train.trainer import Trainer
+    trainer = Trainer.from_config(config)
+    trainer.run()
+
+@wakeword.command()
+def dataset() -> None:
     ...
 ```
 
 ```python
-# packages/cli/src/cli/main.py  (Typer)
-import typer
+# packages/sagemaker/src/wakeword_sagemaker/cli.py
+import click
 
-app = typer.Typer()
+@click.group()
+def sagemaker() -> None:
+    """SageMaker pipeline and container commands."""
 
-@app.command()
-def run(config: str = typer.Option(...)) -> None:
-    # Delegate immediately to a service class
-    service = create_service(config)
-    service.execute()
+@sagemaker.command()
+def pipeline() -> None:
+    ...
 ```
+
+**The root entry point is thin — it just assembles subgroups:**
+
+```python
+# packages/wakeword/src/wakeword/main.py  (or a thin root cli package)
+import click
+
+@click.group()
+def main() -> None:
+    """Project CLI."""
+
+# Register subgroups from each package
+from wakeword.cli import wakeword
+main.add_command(wakeword)
+
+# Optional: register from other packages if installed
+try:
+    from wakeword_sagemaker.cli import sagemaker
+    main.add_command(sagemaker)
+except ImportError:
+    pass
+```
+
+The `try`/`except ImportError` pattern means optional package commands only
+appear when that package is installed — clean optional behavior.
 
 Both Click and Typer are accepted. The CLI command function should delegate
 to a service class or the composition root. It should not contain multi-step
@@ -656,8 +693,8 @@ Register the CLI in the package's `pyproject.toml`:
 
 ```toml
 [project.scripts]
-my-cli = "cli.main:cli"   # Click
-my-cli = "cli.main:app"   # Typer
+my-cli = "wakeword.main:main"   # Click
+my-cli = "wakeword.main:app"    # Typer
 ```
 
 ### Lambda handler
@@ -815,6 +852,10 @@ members when possible.
   Dockerfile installs the service and its workspace dependencies.
 - Use `requirements.txt` only for standalone GPU containers that cannot be
   workspace members due to dependency conflicts.
+- Each package owns its own CLI commands. Do not create a centralized `cli`
+  package that imports from every other package. The root entry point
+  assembles subgroups; optional package commands use `try`/`except
+  ImportError`.
 
 ---
 
