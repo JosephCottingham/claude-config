@@ -1049,10 +1049,10 @@ Wake word model training, data pipeline, and experiment management.
 ## Public API
 
 \```python
-from wakeword.train.trainer import Trainer
-from wakeword.augment.pipeline import AugmentationPipeline
-from wakeword.experiment.runner import ExperimentRunner
-from wakeword.data.manifest import Manifest
+from wakeword.train import Trainer
+from wakeword.augment import AugmentationPipeline
+from wakeword.experiment import ExperimentRunner
+from wakeword.data import Manifest
 \```
 
 ## CLI
