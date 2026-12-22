@@ -95,6 +95,7 @@ same permissions.
 
 ## Skills
 
+- `literature-review`: answer research questions and find techniques with Consensus
 - `project-design`: ML and data pipeline and web app project scaffolding
 - `python-architecture`: align a Python project with the standard architecture
 - `skill-creator`: create new skills
