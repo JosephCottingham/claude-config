@@ -31,7 +31,7 @@ def package_argument(args: list[str]) -> str:
 
 STDIO_KEYS = {"type", "command", "args", "env"}
 HTTP_KEYS = {"type", "url"}
-HTTP_AUTH_KEYS = {"headersHelper", "bearerTokenEnvVar"}
+HTTP_AUTH_KEYS = {"headersHelper"}
 
 
 @pytest.mark.parametrize("name", sorted(MCP))

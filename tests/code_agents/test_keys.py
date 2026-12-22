@@ -22,39 +22,33 @@ class ScriptedPrompter:
 
 
 @pytest.fixture
-def files(tmp_path: Path) -> tuple[EnvFile, EnvFile]:
-    return EnvFile(tmp_path / ".config/agent-secrets.env"), EnvFile(tmp_path / ".codex/.env")
+def secrets(tmp_path: Path) -> EnvFile:
+    return EnvFile(tmp_path / ".config/agent-secrets.env")
 
 
-def menu(files: tuple[EnvFile, EnvFile], output: list[str], *answers: str | None) -> KeyMenu:
-    return KeyMenu(*files, ScriptedPrompter(*answers), output.append)
+def menu(secrets: EnvFile, output: list[str], *answers: str | None) -> KeyMenu:
+    return KeyMenu(secrets, ScriptedPrompter(*answers), output.append)
 
 
-def test_set_writes_an_owner_only_file_and_never_shows_the_key(files):
-    secrets, codex = files
+def test_set_writes_an_owner_only_file_and_never_shows_the_key(secrets):
     output: list[str] = []
 
-    menu(files, output, PERPLEXITY.name, "set", VALUE, "exit").run()
+    menu(secrets, output, PERPLEXITY.name, "set", VALUE, "exit").run()
 
     assert secrets.get(PERPLEXITY.name) == VALUE
     assert stat.S_IMODE(secrets.path.stat().st_mode) == 0o600
-    assert not codex.path.exists()
     assert VALUE not in "\n".join(output)
 
 
-def test_consensus_is_copied_to_codex_and_removed_from_both(files):
-    secrets, codex = files
+def test_remove_deletes_the_key(secrets):
+    secrets.set(CONSENSUS.name, VALUE)
 
-    menu(files, [], CONSENSUS.name, "set", VALUE, "exit").run()
-    assert codex.get(CONSENSUS.name) == VALUE
+    menu(secrets, [], CONSENSUS.name, "remove", "exit").run()
 
-    menu(files, [], CONSENSUS.name, "remove", "exit").run()
     assert secrets.get(CONSENSUS.name) is None
-    assert codex.get(CONSENSUS.name) is None
 
 
-def test_change_keeps_other_lines_and_removes_duplicates(files):
-    secrets, _ = files
+def test_change_keeps_other_lines_and_removes_duplicates(secrets):
     secrets.path.parent.mkdir(parents=True)
     secrets.path.write_text("# mine\nexport OTHER=1\nCONSENSUS_API_KEY=old1\nexport CONSENSUS_API_KEY=old2\n")
 
@@ -63,29 +57,17 @@ def test_change_keeps_other_lines_and_removes_duplicates(files):
     assert secrets.path.read_text() == "# mine\nexport OTHER=1\nCONSENSUS_API_KEY=new\n"
 
 
-def test_existing_key_can_be_copied_to_codex(files):
-    secrets, codex = files
-    secrets.set(CONSENSUS.name, VALUE)
-    assert "not in Codex" in menu(files, []).describe(CONSENSUS)
-
-    menu(files, [], CONSENSUS.name, "copy", "exit").run()
-
-    assert codex.get(CONSENSUS.name) == VALUE
-
-
 @pytest.mark.parametrize("value", ["", None, "has space", "a;rm -rf /", "$(id)"])
-def test_bad_values_change_nothing(files, value):
-    secrets, _ = files
-
-    menu(files, [], PERPLEXITY.name, "set", value, "exit").run()
+def test_bad_values_change_nothing(secrets, value):
+    menu(secrets, [], PERPLEXITY.name, "set", value, "exit").run()
 
     assert not secrets.path.exists()
 
 
-def test_describe_shows_only_the_end_of_a_key(files):
-    files[0].set(PERPLEXITY.name, VALUE)
+def test_describe_shows_only_the_end_of_a_key(secrets):
+    secrets.set(PERPLEXITY.name, VALUE)
 
-    line = menu(files, []).describe(PERPLEXITY)
+    line = menu(secrets, []).describe(PERPLEXITY)
 
     assert "ends in abcd" in line
     assert VALUE not in line

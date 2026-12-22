@@ -16,12 +16,11 @@ VALUE_RE = re.compile(r"^[A-Za-z0-9._:+/=-]+$")
 class ApiKey:
     name: str
     used_for: str
-    codex_needs_copy: bool = False
 
 
 KEYS = (
     ApiKey("PERPLEXITY_API_KEY", "Perplexity web search"),
-    ApiKey("CONSENSUS_API_KEY", "Consensus literature search", codex_needs_copy=True),
+    ApiKey("CONSENSUS_API_KEY", "Consensus literature search"),
 )
 
 
@@ -73,17 +72,14 @@ class EnvFile:
 
 
 class KeyMenu:
-    def __init__(self, secrets: EnvFile, codex: EnvFile, prompter: Prompter, echo: Callable[[str], None] = print):
+    def __init__(self, secrets: EnvFile, prompter: Prompter, echo: Callable[[str], None] = print):
         self.secrets = secrets
-        self.codex = codex
         self.prompter = prompter
         self.echo = echo
 
     def describe(self, key: ApiKey) -> str:
         value = self.secrets.get(key.name)
         state = "not set" if value is None else f"set, ends in {value[-4:]}" if len(value) >= 12 else "set"
-        if value is not None and key.codex_needs_copy and self.codex.get(key.name) != value:
-            state += ", not in Codex"
         return f"{key.name:<20} {state:<28} {key.used_for}"
 
     def show(self) -> None:
@@ -92,19 +88,13 @@ class KeyMenu:
 
     def save(self, key: ApiKey, value: str | None) -> None:
         self.secrets.set(key.name, value)
-        written = [self.secrets.path]
-        if key.codex_needs_copy:
-            self.codex.set(key.name, value)
-            written.append(self.codex.path)
         action = "Removed" if value is None else "Saved"
-        self.echo(f"{action} {key.name}: {', '.join(str(path) for path in written)}")
+        self.echo(f"{action} {key.name}: {self.secrets.path}")
         self.echo("Start a new agent session to use the change.")
 
     def edit(self, key: ApiKey) -> None:
         actions = [("Set a new value", "set")]
         if self.secrets.get(key.name) is not None:
-            if key.codex_needs_copy:
-                actions.append(("Copy the value to Codex", "copy"))
             actions.append(("Remove", "remove"))
         action = self.prompter.select(key.name, [*actions, ("Back", "back")])
         if action == "set":
@@ -115,8 +105,6 @@ class KeyMenu:
                 self.echo("That value has spaces or other characters that a key does not have. Nothing changed.")
             else:
                 self.save(key, value)
-        elif action == "copy":
-            self.save(key, self.secrets.get(key.name))
         elif action == "remove":
             self.save(key, None)
 
@@ -132,4 +120,4 @@ class KeyMenu:
 
 def default_menu() -> KeyMenu:
     home = Path.home()
-    return KeyMenu(EnvFile(home / ".config/agent-secrets.env"), EnvFile(home / ".codex/.env"), TerminalPrompter())
+    return KeyMenu(EnvFile(home / ".config/agent-secrets.env"), TerminalPrompter())

@@ -90,8 +90,7 @@
     "consensus": {
       "type": "http",
       "url": "https://mcp.consensus.app/mcp",
-      "headersHelper": "f=\"$HOME/.config/agent-secrets.env\"; if [ -f \"$f\" ]; then . \"$f\"; fi; if [ -n \"$CONSENSUS_API_KEY\" ]; then printf '{\"Authorization\":\"Bearer %s\"}' \"$CONSENSUS_API_KEY\"; else printf '{}'; fi",
-      "bearerTokenEnvVar": "CONSENSUS_API_KEY"
+      "headersHelper": "f=\"$HOME/.config/agent-secrets.env\"; if [ -f \"$f\" ]; then . \"$f\"; fi; if [ -n \"$CONSENSUS_API_KEY\" ]; then printf '{\"Authorization\":\"Bearer %s\"}' \"$CONSENSUS_API_KEY\"; else printf '{}'; fi"
     },
     "perplexity": {
       "type": "stdio",

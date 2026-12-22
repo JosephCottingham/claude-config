@@ -66,10 +66,10 @@ code-agents keys
 ```
 
 - **Perplexity** needs a key. Create it in the Perplexity API portal.
-- **Consensus** works in Claude Code without a key, with reduced limits. Codex needs the key.
+- **Consensus** works without a key, with reduced limits.
 
-The command saves the keys in `~/.config/agent-secrets.env`, which only you can read. It also copies the
-Consensus key to `~/.codex/.env` for Codex. Never paste a key into a chat.
+The command saves the keys in `~/.config/agent-secrets.env`, which only you can read. Claude Code and Codex
+read that file themselves. Never paste a key into a chat.
 
 See [docs/mcp.md](docs/mcp.md) for the list of servers, the rules for keys, and how to add a server.
 
