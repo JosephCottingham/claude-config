@@ -3,7 +3,9 @@ name = "code-agents"
 version = "0.1.0"
 description = "Sync shared agent config into projects for Claude Code and Codex"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "questionary>=2.1.1",
+]
 
 [project.scripts]
 code-agents = "code_agents.cli:main"

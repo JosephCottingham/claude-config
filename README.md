@@ -30,6 +30,7 @@ Run the commands in the project, or give a path. The command uses the Git root o
 | `code-agents update [path]` | Move the submodule to the newest commit, then sync |
 | `code-agents status [paths...]` | Show the pinned commit of each project and how far behind it is |
 | `code-agents doctor` | List missing tools |
+| `code-agents keys` | Set, change or remove API keys in a terminal menu |
 
 `init`, `sync` and `update` show every change and warn about hand edits. They ask before they write. Use
 `--yes` to skip the question and `--diff` to see the full text changes.
@@ -57,25 +58,18 @@ To stop old files, add a pre-commit hook that runs `uv run .claude-shared/script
 
 ## Set up the MCP servers
 
-Most servers in `mcp.json` need no setup. Do these steps once on each machine for the two that do.
+Most servers in `mcp.json` need no setup. Two can use an API key. Run this once on each machine, in your own
+terminal:
 
-1. **Perplexity** (API key). Create a key in the Perplexity API portal. Then run this in your own terminal.
-   Do not paste a key into a chat.
+```bash
+code-agents keys
+```
 
-   ```bash
-   mkdir -p ~/.config
-   (umask 077; mkdir -p ~/.config; printf 'Perplexity API key: '; read -rs key; echo; printf 'PERPLEXITY_API_KEY=%q\n' "$key" >> ~/.config/agent-secrets.env)
-   ```
+- **Perplexity** needs a key. Create it in the Perplexity API portal.
+- **Consensus** works in Claude Code without a key, with reduced limits. Codex needs the key.
 
-2. **Consensus** (API key, optional in Claude Code). Without a key, Claude Code searches with reduced
-   limits. To use a key, add it to the same file:
-
-   ```bash
-   (umask 077; mkdir -p ~/.config; printf 'Consensus API key: '; read -rs key; echo; printf 'CONSENSUS_API_KEY=%q\n' "$key" >> ~/.config/agent-secrets.env)
-   ```
-
-   Claude Code reads the file itself. Codex reads the variable from its environment, or from `~/.codex/.env`
-   (add the same line there).
+The command saves the keys in `~/.config/agent-secrets.env`, which only you can read. It also copies the
+Consensus key to `~/.codex/.env` for Codex. Never paste a key into a chat.
 
 See [docs/mcp.md](docs/mcp.md) for the list of servers, the rules for keys, and how to add a server.
 

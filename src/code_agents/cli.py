@@ -7,6 +7,8 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from code_agents.keys import default_menu
+
 REPO_URL = "https://github.com/JosephCottingham/claude-config.git"
 SUBMODULE = ".claude-shared"
 EXIT_PENDING = 1
@@ -215,9 +217,19 @@ def status(paths: list[Path]) -> int:
     return EXIT_PENDING if behind_any else 0
 
 
+def keys() -> int:
+    menu = default_menu()
+    if sys.stdin.isatty():
+        menu.run()
+    else:
+        menu.show()
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="code-agents", description="Manage the shared agent config.")
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("keys", help="set or change API keys", description="set or change API keys")
     commands.add_parser("doctor", help="list missing tools", description="list missing tools")
     status_command = commands.add_parser(
         "status", help="show the pinned version of each project", description="show the pinned version of each project"
@@ -243,6 +255,8 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
+        if args.command == "keys":
+            return keys()
         if args.command == "doctor":
             return doctor()
         if args.command == "status":

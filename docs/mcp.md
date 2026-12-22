@@ -36,20 +36,14 @@ through the `.mcp.json` link. `code-agents sync` converts it to a `[mcp_servers]
 
 ## API keys
 
-Never write a key in `mcp.json` or in a chat. Keep keys in `~/.config/agent-secrets.env`. The file is outside
-every repository, and only you can read it. Create it once on each machine, in your own terminal:
+Never write a key in `mcp.json` or in a chat. Set keys with `code-agents keys`, in your own terminal. The
+command saves them in `~/.config/agent-secrets.env`, outside every repository, and only you can read it.
 
-```bash
-mkdir -p ~/.config
-(umask 077; mkdir -p ~/.config; printf 'Perplexity API key: '; read -rs key; echo; printf 'PERPLEXITY_API_KEY=%q\n' "$key" >> ~/.config/agent-secrets.env)
-```
+The command of the `perplexity` server and the `headersHelper` of `consensus` read this file. Codex cannot run
+a `headersHelper`, so the command also copies the Consensus key to `~/.codex/.env`. A Codex that uses another
+`CODEX_HOME` (for example under `omni`) might not read that file. This is not tested.
 
-The command of the `perplexity` server loads this file, so your shell does not need the key. This works with
-Claude Code and with Codex. Without the key, Perplexity does not work.
-
-The `consensus` server is remote. For Claude Code, its `headersHelper` command reads the file. Codex cannot run
-that command. Codex reads `CONSENSUS_API_KEY` from its environment or from `~/.codex/.env`. Without the key,
-Claude Code searches with reduced limits, and Codex cannot use the server.
+Without a key, Perplexity does not work. Claude Code searches Consensus with reduced limits.
 
 An agent that runs commands as you can still read the file. Use a separate key for agents.
 
