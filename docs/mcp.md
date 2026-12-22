@@ -9,7 +9,8 @@ through the `.mcp.json` link. `code-agents sync` converts it to a `[mcp_servers]
 - Every server that downloads code has a version or a commit. A test (`tests/shared_config/test_mcp_json.py`)
   enforces this.
 - To update a server, change its version in `mcp.json`. Test the server in one project first.
-- Each server is a `stdio` server. The sync stops on any other type or on a key that it does not know.
+- A server is `stdio` (a local command) or `http` (a `url` only). The sync stops on any other type or on a key
+  that it does not know.
 - A project can use the form `"X": "${X}"` in `env`. Codex then gets the variable from the shell.
 - Codex forwards only `AWS_PROFILE`, `AWS_REGION` and `AWS_DEFAULT_REGION` to every server. The sync adds them.
 - The sync starts each Codex server in the Git root of the project, as Claude Code does.
@@ -29,6 +30,45 @@ through the `.mcp.json` link. `code-agents sync` converts it to a `[mcp_servers]
 - **threat-modeling-mcp-server**: structured threat modeling workflow. It has no release tags, so `mcp.json`
   pins a commit.
 - **mobilebuildmcp**: Xcode builds and iOS Simulator testing on macOS.
+- **consensus**: scientific literature search. It is a remote HTTP server.
+- **perplexity**: web search and research. It reads its key from `~/.config/agent-secrets.env` (see API keys). Each call can cost money.
+
+## API keys
+
+Never write a key in `mcp.json` or in a chat. Keep keys in `~/.config/agent-secrets.env`. The file is outside
+every repository, and only you can read it. Create it once on each machine, in your own terminal:
+
+```bash
+mkdir -p ~/.config
+(umask 077; read -rsp "Perplexity API key: " key && printf 'PERPLEXITY_API_KEY=%q\n' "$key" > ~/.config/agent-secrets.env)
+```
+
+The command of the `perplexity` server loads this file, so your shell does not need the key. This works with
+Claude Code and with Codex. Without the key, the server does not work.
+
+An agent that runs commands as you can still read the file. Use a separate key for agents.
+
+## Add a server
+
+1. Add the entry to `mcp.json`.
+   - A local server: `"type": "stdio"` with `command` and `args`. Pin the package, for example `name@1.2.3`.
+   - A remote server: `"type": "http"` with `url`. It accepts no `headers`.
+2. If the server needs a key, do not put it in `env`. Load `~/.config/agent-secrets.env` in the command, as
+   the `perplexity` entry does. Export only the variable that the server needs.
+3. Add the server to the list above. If a new user must do a step for it, add the step to the README.
+4. Run `uv run pytest`. The tests check the version pin and convert every server for Codex.
+5. Do not add a server to `settings.json` if it can write, run code, or cost money. Claude Code then asks
+   before each use.
+6. Push. Each project gets the server when it runs `code-agents update`.
+
+## Problems
+
+- **A server does not show in this repository.** This repository has no `.mcp.json` link. Add the server to
+  your user config for work here (`claude mcp add-json --scope user <name> '<json from mcp.json>'`).
+- **A server does not show in a project.** Run `code-agents status` there, then `code-agents update`. In
+  Codex, also trust the project.
+- **Perplexity does not connect.** Check that `~/.config/agent-secrets.env` exists and has the line
+  `PERPLEXITY_API_KEY=...`. Then start a new session.
 
 ## iOS Simulator testing
 

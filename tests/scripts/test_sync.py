@@ -193,6 +193,26 @@ def test_mcp_conversion(sync, project):
     assert "TOKEN" in with_env["env_vars"]
 
 
+def test_http_server_becomes_a_url(sync, project):
+    server = {"type": "http", "url": "https://example.com/mcp"}
+    (project / ".claude-shared/mcp.json").write_text(json.dumps({"mcpServers": {"remote": server}}))
+
+    run(sync, project)
+
+    servers = tomllib.loads((project / ".codex/config.toml").read_text())["mcp_servers"]
+    assert servers == {"remote": {"url": "https://example.com/mcp"}}
+
+
+def test_every_shared_server_converts(sync, project):
+    shared = json.loads((REAL_SYNC.parents[1] / "mcp.json").read_text())
+    (project / ".claude-shared/mcp.json").write_text(json.dumps(shared))
+
+    assert run(sync, project) == 0
+
+    servers = tomllib.loads((project / ".codex/config.toml").read_text())["mcp_servers"]
+    assert set(servers) == set(shared["mcpServers"])
+
+
 def test_project_mcp_file_is_the_source(sync, project):
     (project / ".mcp.json").write_text(json.dumps({"mcpServers": {"own": {"command": "tool"}}}))
 
@@ -244,7 +264,9 @@ def test_no_servers_removes_block_and_keeps_user_text(sync, project):
     ("server", "message"),
     [
         ({"command": "x", "cwd": "/"}, "does not know"),
-        ({"type": "http", "url": "https://x"}, "only stdio"),
+        ({"type": "sse", "url": "https://x"}, "no other type"),
+        ({"type": "http", "url": "https://x", "headers": {}}, "does not know"),
+        ({"type": "http"}, "needs a url"),
         ({"command": "x", "env": {"A": "${B}"}}, "can use a variable"),
         ({"command": "x", "args": ["${HOME}"]}, "cannot use variables"),
     ],

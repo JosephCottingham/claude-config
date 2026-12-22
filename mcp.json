@@ -90,6 +90,15 @@
     "consensus": {
       "type": "http",
       "url": "https://mcp.consensus.app/mcp"
+    },
+    "perplexity": {
+      "type": "stdio",
+      "command": "sh",
+      "args": [
+        "-c",
+        "f=\"$HOME/.config/agent-secrets.env\"; if [ -f \"$f\" ]; then . \"$f\"; export PERPLEXITY_API_KEY; fi; exec npx -y @perplexity-ai/mcp-server@1.5.0"
+      ],
+      "env": {}
     }
   }
 }

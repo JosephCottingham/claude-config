@@ -9,6 +9,18 @@ PINNED = re.compile(r"(@v?\d[\w.\-]*$|==\d|@[0-9a-f]{40}$)")
 RUNNERS = {"uvx", "npx"}
 
 
+def shell_packages(args: list[str]) -> list[str]:
+    """Return the packages that a shell command line runs with a package runner."""
+    return [package for script in args for package in re.findall(r"\b(?:npx|uvx)\s+(?:-\S+\s+)*([^\s;]+)", script)]
+
+
+@pytest.mark.parametrize("name", sorted(name for name, server in MCP.items() if server.get("command") == "sh"))
+def test_every_shell_server_is_pinned(name: str) -> None:
+    packages = shell_packages(MCP[name]["args"])
+    assert packages, f"{name} runs a shell command that this test cannot check"
+    assert all(PINNED.search(package) for package in packages), f"{name} runs {packages} without a version"
+
+
 def package_argument(args: list[str]) -> str:
     """Return the argument that names the package: the one after --from, or the first non-flag."""
     if "--from" in args:

@@ -55,6 +55,23 @@ Codex asks.
 To stop old files, add a pre-commit hook that runs `uv run .claude-shared/scripts/sync.py --check`.
 `code-agents init` prints the hook.
 
+## Set up the MCP servers
+
+Most servers in `mcp.json` need no setup. Do these steps once on each machine for the two that do.
+
+1. **Perplexity** (API key). Create a key in the Perplexity API portal. Then run this in your own terminal.
+   Do not paste a key into a chat.
+
+   ```bash
+   mkdir -p ~/.config
+   (umask 077; read -rsp "Perplexity API key: " key && printf 'PERPLEXITY_API_KEY=%q\n' "$key" > ~/.config/agent-secrets.env)
+   ```
+
+2. **Consensus** (sign-in). In Claude Code, enter `/mcp`, select `consensus`, and sign in. In Codex, run
+   `codex mcp login consensus` in a trusted project.
+
+See [docs/mcp.md](docs/mcp.md) for the list of servers, the rules for keys, and how to add a server.
+
 ## What is in this repository
 
 ```
