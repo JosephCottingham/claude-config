@@ -1,3 +1,13 @@
+---
+name: python-architecture
+description: >-
+  Align a Python codebase with the standard architecture: uv monorepo layout, packaging,
+  dependency wiring, configuration, separation of concerns, and test structure. Use to
+  create, restructure, or audit a Python project, for example "align architecture",
+  "restructure project", "fix project layout", "audit architecture", or "refactor to
+  packages". To plan and scaffold a new project from scratch, use project-design.
+---
+
 # Python Architecture Alignment
 
 Use this skill when you receive a Python codebase (new or existing) that must
