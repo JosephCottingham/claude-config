@@ -203,6 +203,16 @@ def test_http_server_becomes_a_url(sync, project):
     assert servers == {"remote": {"url": "https://example.com/mcp"}}
 
 
+def test_http_server_with_a_key_gets_the_variable_name(sync, project):
+    server = {"type": "http", "url": "https://x", "headersHelper": "helper", "bearerTokenEnvVar": "API_KEY"}
+    (project / ".claude-shared/mcp.json").write_text(json.dumps({"mcpServers": {"remote": server}}))
+
+    run(sync, project)
+
+    servers = tomllib.loads((project / ".codex/config.toml").read_text())["mcp_servers"]
+    assert servers == {"remote": {"url": "https://x", "bearer_token_env_var": "API_KEY"}}
+
+
 def test_every_shared_server_converts(sync, project):
     shared = json.loads((REAL_SYNC.parents[1] / "mcp.json").read_text())
     (project / ".claude-shared/mcp.json").write_text(json.dumps(shared))
@@ -267,6 +277,8 @@ def test_no_servers_removes_block_and_keeps_user_text(sync, project):
         ({"type": "sse", "url": "https://x"}, "no other type"),
         ({"type": "http", "url": "https://x", "headers": {}}, "does not know"),
         ({"type": "http"}, "needs a url"),
+        ({"type": "http", "url": "https://x", "headersHelper": "h"}, "Add bearerTokenEnvVar"),
+        ({"type": "http", "url": "https://x", "bearerTokenEnvVar": "not a name"}, "name of a variable"),
         ({"command": "x", "env": {"A": "${B}"}}, "can use a variable"),
         ({"command": "x", "args": ["${HOME}"]}, "cannot use variables"),
     ],

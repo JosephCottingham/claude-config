@@ -30,7 +30,8 @@ through the `.mcp.json` link. `code-agents sync` converts it to a `[mcp_servers]
 - **threat-modeling-mcp-server**: structured threat modeling workflow. It has no release tags, so `mcp.json`
   pins a commit.
 - **mobilebuildmcp**: Xcode builds and iOS Simulator testing on macOS.
-- **consensus**: scientific literature search. It is a remote HTTP server.
+- **consensus**: scientific literature search. It is a remote HTTP server. Claude Code sends your
+  key only if `CONSENSUS_API_KEY` is set. Codex needs the variable.
 - **perplexity**: web search and research. It reads its key from `~/.config/agent-secrets.env` (see API keys). Each call can cost money.
 
 ## API keys
@@ -40,11 +41,15 @@ every repository, and only you can read it. Create it once on each machine, in y
 
 ```bash
 mkdir -p ~/.config
-(umask 077; read -rsp "Perplexity API key: " key && printf 'PERPLEXITY_API_KEY=%q\n' "$key" > ~/.config/agent-secrets.env)
+(umask 077; mkdir -p ~/.config; printf 'Perplexity API key: '; read -rs key; echo; printf 'PERPLEXITY_API_KEY=%q\n' "$key" >> ~/.config/agent-secrets.env)
 ```
 
 The command of the `perplexity` server loads this file, so your shell does not need the key. This works with
-Claude Code and with Codex. Without the key, the server does not work.
+Claude Code and with Codex. Without the key, Perplexity does not work.
+
+The `consensus` server is remote. For Claude Code, its `headersHelper` command reads the file. Codex cannot run
+that command. Codex reads `CONSENSUS_API_KEY` from its environment or from `~/.codex/.env`. Without the key,
+Claude Code searches with reduced limits, and Codex cannot use the server.
 
 An agent that runs commands as you can still read the file. Use a separate key for agents.
 
@@ -52,7 +57,8 @@ An agent that runs commands as you can still read the file. Use a separate key f
 
 1. Add the entry to `mcp.json`.
    - A local server: `"type": "stdio"` with `command` and `args`. Pin the package, for example `name@1.2.3`.
-   - A remote server: `"type": "http"` with `url`. It accepts no `headers`.
+   - A remote server: `"type": "http"` with `url`. It accepts no `headers`. For an optional key, add
+     `headersHelper` (Claude Code) and `bearerTokenEnvVar` (Codex), as the `consensus` entry does.
 2. If the server needs a key, do not put it in `env`. Load `~/.config/agent-secrets.env` in the command, as
    the `perplexity` entry does. Export only the variable that the server needs.
 3. Add the server to the list above. If a new user must do a step for it, add the step to the README.

@@ -64,11 +64,18 @@ Most servers in `mcp.json` need no setup. Do these steps once on each machine fo
 
    ```bash
    mkdir -p ~/.config
-   (umask 077; read -rsp "Perplexity API key: " key && printf 'PERPLEXITY_API_KEY=%q\n' "$key" > ~/.config/agent-secrets.env)
+   (umask 077; mkdir -p ~/.config; printf 'Perplexity API key: '; read -rs key; echo; printf 'PERPLEXITY_API_KEY=%q\n' "$key" >> ~/.config/agent-secrets.env)
    ```
 
-2. **Consensus** (sign-in). In Claude Code, enter `/mcp`, select `consensus`, and sign in. In Codex, run
-   `codex mcp login consensus` in a trusted project.
+2. **Consensus** (API key, optional in Claude Code). Without a key, Claude Code searches with reduced
+   limits. To use a key, add it to the same file:
+
+   ```bash
+   (umask 077; mkdir -p ~/.config; printf 'Consensus API key: '; read -rs key; echo; printf 'CONSENSUS_API_KEY=%q\n' "$key" >> ~/.config/agent-secrets.env)
+   ```
+
+   Claude Code reads the file itself. Codex reads the variable from its environment, or from `~/.codex/.env`
+   (add the same line there).
 
 See [docs/mcp.md](docs/mcp.md) for the list of servers, the rules for keys, and how to add a server.
 

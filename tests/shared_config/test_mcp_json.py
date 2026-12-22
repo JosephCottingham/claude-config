@@ -1,5 +1,6 @@
 import json
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -30,6 +31,7 @@ def package_argument(args: list[str]) -> str:
 
 STDIO_KEYS = {"type", "command", "args", "env"}
 HTTP_KEYS = {"type", "url"}
+HTTP_AUTH_KEYS = {"headersHelper", "bearerTokenEnvVar"}
 
 
 @pytest.mark.parametrize("name", sorted(MCP))
@@ -48,8 +50,29 @@ def test_every_server_has_valid_transport(name: str) -> None:
     server = MCP[name]
     transport = server.get("type", "stdio")
     if transport == "http":
-        assert set(server) == HTTP_KEYS, f"{name} has unexpected keys for http transport"
+        assert set(server) - HTTP_AUTH_KEYS == HTTP_KEYS, f"{name} has unexpected keys for http transport"
         assert server["url"].startswith("https://"), f"{name} http url must use https"
     else:
         assert transport == "stdio"
         assert set(server) <= STDIO_KEYS, f"{name} has unexpected keys for stdio transport"
+
+
+@pytest.mark.parametrize(("key", "expected"), [("", {}), ("abc", {"Authorization": "Bearer abc"})])
+def test_consensus_sends_a_header_only_with_a_key(key: str, expected: dict[str, str]) -> None:
+    helper = MCP["consensus"]["headersHelper"]
+    done = subprocess.run(
+        ["sh", "-c", helper],
+        env={"CONSENSUS_API_KEY": key, "HOME": "/nonexistent"},
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert json.loads(done.stdout) == expected
+
+
+def test_consensus_reads_the_key_file(tmp_path: Path) -> None:
+    (tmp_path / ".config").mkdir()
+    (tmp_path / ".config/agent-secrets.env").write_text("CONSENSUS_API_KEY=from-file\n")
+    helper = MCP["consensus"]["headersHelper"]
+    done = subprocess.run(["sh", "-c", helper], env={"HOME": str(tmp_path)}, capture_output=True, text=True, check=True)
+    assert json.loads(done.stdout) == {"Authorization": "Bearer from-file"}
