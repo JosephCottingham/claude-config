@@ -103,6 +103,7 @@ same permissions.
 - `uv-monorepo`: UV workspace dependency management
 - `interview`: ask for the context that changes an architecture, before a plan
 - `b2b-ui`: rules and page patterns for dense, calm B2B application UI
+- `ios-testing`: test iOS apps on the Simulator or a real iPhone, and test Bluetooth hardware
 - `shadcn`: the official shadcn/ui skill, copied at a pinned commit (see `UPSTREAM.md`)
 - `writing-style`, `write-human`: prose style baselines
 - `aws-blog-writer`, `aws-blog-reviewer`: write and score AWS style blog posts

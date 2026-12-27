@@ -87,6 +87,17 @@
         "MOBILEBUILDMCP_SENTRY_DISABLED": "true"
       }
     },
+    "mobile-mcp": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@mobilenext/mobile-mcp@1.0.24"
+      ],
+      "env": {
+        "MOBILEMCP_DISABLE_TELEMETRY": "1"
+      }
+    },
     "consensus": {
       "type": "http",
       "url": "https://mcp.consensus.app/mcp",

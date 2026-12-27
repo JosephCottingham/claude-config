@@ -37,7 +37,7 @@ TOOLS = (
     Tool("git", "the shared config submodule", "install git with your package manager", required=True),
     Tool("uv", "code-agents and the sync script", "see https://docs.astral.sh/uv/", required=True),
     Tool("uvx", "most MCP servers", "it comes with uv", required=True),
-    Tool("npx", "the shadcn, chrome-devtools and mobilebuildmcp MCP servers", "install Node.js"),
+    Tool("npx", "the shadcn, chrome-devtools, mobilebuildmcp and mobile-mcp MCP servers", "install Node.js"),
     Tool("tectonic", "LaTeX and PDF builds of the documents skill", "run scripts/ec2-bootstrap.sh"),
     Tool(
         "soffice", "DOCX and PPTX checks of the documents skill", "install libreoffice-impress and libreoffice-writer"

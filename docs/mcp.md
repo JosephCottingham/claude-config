@@ -29,7 +29,9 @@ through the `.mcp.json` link. `code-agents sync` converts it to a `[mcp_servers]
 - **ash-security**: AWS Automated Security Helper scans.
 - **threat-modeling-mcp-server**: structured threat modeling workflow. It has no release tags, so `mcp.json`
   pins a commit.
-- **mobilebuildmcp**: Xcode builds and iOS Simulator testing on macOS.
+- **mobilebuildmcp**: Xcode builds, iOS Simulator testing, and app control on a real iPhone, on macOS.
+- **mobile-mcp**: screenshots, element lists and taps on a real iPhone. It needs a helper app on the phone (see
+  the `ios-testing` skill). `mcp.json` turns off its telemetry.
 - **consensus**: scientific literature search. It is a remote HTTP server. It sends your
   key only if `CONSENSUS_API_KEY` is set.
 - **perplexity**: web search and research. It reads its key from `~/.config/agent-secrets.env` (see API keys). Each call can cost money.
@@ -70,13 +72,14 @@ An agent that runs commands as you can still read the file. Use a separate key f
 - **Perplexity does not connect.** Check that `~/.config/agent-secrets.env` exists and has the line
   `PERPLEXITY_API_KEY=...`. Then start a new session.
 
-## iOS Simulator testing
+## iOS testing
 
 MobileBuildMCP (formerly XcodeBuildMCP) runs through `npx` at version `2.7.1`. The server sets
 `MOBILEBUILDMCP_SENTRY_DISABLED=true` to disable Sentry telemetry. Tool calls stay subject to the approval of
 your agent tool. [Privacy and telemetry](https://www.mobilebuildmcp.com/docs/privacy)
 
-Create `.mobilebuildmcp/config.yaml` in the project root to enable the Simulator and UI automation tools.
+Create `.mobilebuildmcp/config.yaml` in the project root to enable the Simulator, UI automation and
+real device tools.
 [MobileBuildMCP configuration](https://www.mobilebuildmcp.com/docs/configuration)
 
 ```yaml
@@ -84,7 +87,11 @@ schemaVersion: 1
 enabledWorkflows:
   - simulator
   - ui-automation
+  - device
 ```
+
+The UI automation tools work only on the Simulator. For the screen of a real iPhone, use `mobile-mcp`. The
+`ios-testing` skill has the setup, the limits and the rules that protect the data on the phone.
 
 Expo MCP is not in `mcp.json`. Its local tools depend on the hosted `https://mcp.expo.dev/mcp` endpoint and an
 Expo account. Expo documents no standalone local server. The Free plan covers local Simulator automation
