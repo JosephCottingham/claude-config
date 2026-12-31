@@ -127,6 +127,58 @@ system = prompts.render("system.md.j2", current_date=today, taxonomy=taxonomy)
 agent = Agent(model=model, system_prompt=system, trace_attributes={"prompt_version": prompts.version})
 ```
 
+### Dynamic values come from code
+
+A value that can change, or that more than one place uses, does not go in the
+prompt text. Examples are class labels, a taxonomy, thresholds, limits, product
+names, and supported languages. Define it once in code, and render it with
+Jinja.
+
+- Use a `StrEnum` when the set is fixed at release.
+- Use a Pydantic `BaseModel` when an entry has more than a name, such as a class
+  and its description. This also applies to a fixed set.
+- Use a catalog class to hold those entries. Inject them from code,
+  configuration, or a database.
+
+```python
+class Label(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    name: str = Field(min_length=1)
+    description: str = Field(min_length=1)
+
+
+class LabelCatalog:
+    def __init__(self, labels: Sequence[Label]) -> None:
+        self.labels = tuple(labels)
+
+    @property
+    def names(self) -> tuple[str, ...]:
+        return tuple(label.name for label in self.labels)
+
+    def output_model(self) -> type[BaseModel]:
+        return create_model("Classification", label=(Literal[self.names], ...))
+```
+
+The template loops over the catalog:
+
+```
+Put the ticket in one of these classes:
+{% for label in labels %}
+- {{ label.name }}: {{ label.description }}
+{% endfor %}
+```
+
+One object feeds the prompt and the output model:
+
+```python
+system = prompts.render("system.md.j2", labels=catalog.labels)
+result = agent(ticket, structured_output_model=catalog.output_model())
+```
+
+To add a class, change the catalog only. The prompt and the validation then
+change together.
+
 ### Rules
 
 - One directory per task, one subdirectory per version. Never edit a released
@@ -159,11 +211,17 @@ agent = Agent(model=model, system_prompt=system, trace_attributes={"prompt_versi
   hard-coded flag).
 - Keep a long inline prompt out of Python. first-street returns a 160-line
   f-string from a function.
+- Do not type a list, a label, or a limit into a template when code also uses it.
+  Pass it from the enum, the catalog, or the settings object.
+- A change to these values changes behavior without a new prompt version. Record
+  a catalog version or a hash of the values in `trace_attributes` and in eval
+  results.
 
 ### Common violations
 
 - A prompt chosen by an environment variable read at import time (HS-One).
 - Prompt text duplicated between production and eval code.
+- A class list typed into the prompt and typed again in the output model.
 - Two prompt mechanisms in one repo (files, a dict, and inline constants).
 
 ---
@@ -721,43 +779,45 @@ Mark each item **PASS**, **PARTIAL**, **FAIL**, or **N/A**.
        `trace_attributes` and in eval results.
 6. [ ] No prompt value is computed at import time. No default prompt hides a
        missing template.
-7. [ ] Eval and production share one prompt loader.
-8. [ ] Every model call that feeds code uses a Pydantic
+7. [ ] Changeable and shared values come from an enum, a catalog class, or settings.
+       The same source builds the prompt and the output model.
+8. [ ] Eval and production share one prompt loader.
+9. [ ] Every model call that feeds code uses a Pydantic
        `structured_output_model`.
-9. [ ] Output models use constrained types, field descriptions, and
+10. [ ] Output models use constrained types, field descriptions, and
        validators with instruction-style messages.
-10. [ ] A deterministic verifier runs after each model output that drives a
+11. [ ] A deterministic verifier runs after each model output that drives a
         decision.
-11. [ ] One failure contract is used everywhere. No fabricated values. No
+12. [ ] One failure contract is used everywhere. No fabricated values. No
         swallowed batch errors.
-12. [ ] Retries use a fresh agent, classify by exception type, include a hint,
+13. [ ] Retries use a fresh agent, classify by exception type, include a hint,
         and sum usage.
-13. [ ] Every loop has a limit enforced in code.
-14. [ ] State lives in `invocation_state`, `agent.state`, or a closure, and
+14. [ ] Every loop has a limit enforced in code.
+15. [ ] State lives in `invocation_state`, `agent.state`, or a closure, and
         nowhere else.
-15. [ ] State keys are wrapped in one typed accessor.
-16. [ ] No module-level mutable globals and no contextvar grab-bag.
-17. [ ] Independent items use a fresh agent. Conversations use a session
+16. [ ] State keys are wrapped in one typed accessor.
+17. [ ] No module-level mutable globals and no contextvar grab-bag.
+18. [ ] Independent items use a fresh agent. Conversations use a session
         manager and a conversation manager.
-18. [ ] Fixed-order or data-dependent routing uses a graph with named
+19. [ ] Fixed-order or data-dependent routing uses a graph with named
         condition functions.
-19. [ ] Graph construction validates node names and sets execution limits.
-20. [ ] Eval and production build the same graph.
-21. [ ] Each sub-agent is a fresh, named agent with no recursion, a timeout, a
+20. [ ] Graph construction validates node names and sets execution limits.
+21. [ ] Eval and production build the same graph.
+22. [ ] Each sub-agent is a fresh, named agent with no recursion, a timeout, a
         per-turn cap, and usage roll-up.
-22. [ ] Sub-agent failures return an instruction to the parent. No exception
+23. [ ] Sub-agent failures return an instruction to the parent. No exception
         escapes the tool.
-23. [ ] Sub-agent factories are injected, not built in the tool body.
-24. [ ] One model factory builds every `BedrockModel`. No model, client, or
+24. [ ] Sub-agent factories are injected, not built in the tool body.
+25. [ ] One model factory builds every `BedrockModel`. No model, client, or
         telemetry is created at import time.
-25. [ ] Guardrails fail closed.
-26. [ ] One Strands version is pinned across the repo.
-27. [ ] Tools are typed, async where needed, and registered from one source.
-28. [ ] Telemetry is set up once, and `trace_attributes` carry the prompt
+26. [ ] Guardrails fail closed.
+27. [ ] One Strands version is pinned across the repo.
+28. [ ] Tools are typed, async where needed, and registered from one source.
+29. [ ] Telemetry is set up once, and `trace_attributes` carry the prompt
         version and model.
-29. [ ] Agents are tested with a fake agent, schema tests, prompt render tests,
+30. [ ] Agents are tested with a fake agent, schema tests, prompt render tests,
         and graph tests, all without a model.
-30. [ ] No code reads private SDK attributes.
+31. [ ] No code reads private SDK attributes.
 
 ---
 
